@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { importApprovedContent } from "../content/initialImport";
 import { caseStudySlots } from "../content/caseStudySections";
-import { caseStudyLoadError, nextBlockOrder } from "../content/caseStudyAdminSafety";
+import {
+  caseStudyLoadError,
+  isDisplayOrderConflict,
+  nextBlockOrder,
+  sameBlockOrder,
+} from "../content/caseStudyAdminSafety";
 import { blockForSave, swapBlockOrder } from "../content/caseStudyPersistence";
 import { caseStudySections, type CaseStudySectionId } from "../content/types";
 import { projects as approvedProjects } from "../data/projects";
@@ -1083,35 +1088,42 @@ function Cases({
     const requestId = ++loadRequest.current;
     setLoadState("loading");
     setLoadMessage("");
-    const { data, error } = await supabase!
-      .from("case_study_blocks")
-      .select("*")
-      .eq("project_id", projectId)
-      .order("display_order");
-    if (requestId !== loadRequest.current) return;
-    if (error) {
-      setLoadMessage(`Unable to load existing blocks: ${error.message}`);
+    try {
+      const { data: auth, error: authError } = await supabase!.auth.getUser();
+      if (authError || !auth.user)
+        throw new Error("The owner session could not be verified. Sign in again before editing.");
+      const { data: isOwner, error: ownerError } = await supabase!.rpc("is_portfolio_owner");
+      if (ownerError) throw ownerError;
+      if (isOwner !== true) throw new Error("This session is not authorized to edit case studies.");
+      const { data, error, count } = await supabase!
+        .from("case_study_blocks")
+        .select("*", { count: "exact" })
+        .eq("project_id", projectId)
+        .order("display_order");
+      if (requestId !== loadRequest.current) return;
+      if (error) throw error;
+      const safetyError = caseStudyLoadError(projectId, data, count);
+      if (safetyError) throw new Error(safetyError);
+      const loaded = data ?? [];
+      if (preserveExceptId) {
+        const unsaved = blocks.filter(
+          (item) =>
+            item.id !== preserveExceptId &&
+            JSON.stringify(item) !== JSON.stringify(saved.find((old) => old.id === item.id)),
+        );
+        const unsavedById = new Map(unsaved.map((item) => [item.id, item]));
+        setBlocks([
+          ...loaded.map((item) => unsavedById.get(item.id) ?? item),
+          ...unsaved.filter((item) => !loaded.some((row) => row.id === item.id)),
+        ]);
+      } else setBlocks(loaded);
+      setSaved(loaded);
+      setLoadState("ready");
+    } catch (error) {
+      if (requestId !== loadRequest.current) return;
+      setLoadMessage(error instanceof Error ? error.message : "Unable to load existing blocks.");
       setLoadState("error");
-      return;
     }
-    const safetyError = caseStudyLoadError(projectId, data ?? []);
-    if (safetyError) {
-      setLoadMessage(safetyError);
-      setLoadState("error");
-    } else setLoadState("ready");
-    if (preserveExceptId) {
-      const unsaved = blocks.filter(
-        (item) =>
-          item.id !== preserveExceptId &&
-          JSON.stringify(item) !== JSON.stringify(saved.find((old) => old.id === item.id)),
-      );
-      const unsavedById = new Map(unsaved.map((item) => [item.id, item]));
-      setBlocks([
-        ...(data ?? []).map((item) => unsavedById.get(item.id) ?? item),
-        ...unsaved.filter((item) => !(data ?? []).some((row) => row.id === item.id)),
-      ]);
-    } else setBlocks(data ?? []);
-    setSaved(data ?? []);
   };
   useEffect(() => {
     if (project) void load(project);
@@ -1182,6 +1194,25 @@ function Cases({
     }
     setBusy(true);
     try {
+      const {
+        data: latestOrder,
+        error: orderError,
+        count: latestCount,
+      } = await supabase!
+        .from("case_study_blocks")
+        .select("id,display_order", { count: "exact" })
+        .eq("project_id", project);
+      if (orderError) throw orderError;
+      if (
+        !sameBlockOrder(
+          saved.map((item) => ({ id: item.id, display_order: Number(item.display_order) })),
+          latestOrder,
+          latestCount,
+        )
+      )
+        throw new Error(
+          "Block order changed since loading. Reload before saving to avoid a conflict.",
+        );
       const current = saved.find((item) => item.id === block.id);
       if (current && current.updated_at) {
         const { data: latest, error: checkError } = await supabase!
@@ -1270,7 +1301,11 @@ function Cases({
         row,
       ];
       const { error } = await supabase!.from("case_study_blocks").upsert(rows);
-      if (error) throw error;
+      if (error) {
+        if (isDisplayOrderConflict(error))
+          throw new Error("Another block now uses this order. Reload before saving.");
+        throw error;
+      }
       notify(
         block.status === "published"
           ? "Published block saved. The public page will update after refresh."
