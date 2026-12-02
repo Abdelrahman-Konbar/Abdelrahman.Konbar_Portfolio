@@ -1,8 +1,12 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { lazy, Suspense, useEffect } from "react";
 import { Nav } from "./components/Nav";
-import { Arrow, EASE } from "./components/ui";
-import { PublicContentProvider, usePublicContent } from "./content/publicContent";
+import { Arrow, EASE, MonoLabel } from "./components/ui";
+import {
+  PublicContentProvider,
+  usePublicContent,
+  usePublicContentLoading,
+} from "./content/publicContent";
 import { matchPublicRoute } from "./lib/routeMatcher";
 import { Link, RouterProvider, useRouter } from "./lib/router";
 import { CaseStudy } from "./pages/CaseStudy";
@@ -89,6 +93,7 @@ function Page({ children, section }: { children: React.ReactNode; section: strin
 function Routes() {
   const { path, section } = useRouter();
   const { getProjectBySlug } = usePublicContent();
+  const loading = usePublicContentLoading();
   const { key, node, admin } = resolve(path, getProjectBySlug);
 
   useEffect(() => {
@@ -99,6 +104,13 @@ function Routes() {
     document.head.appendChild(directive);
     return () => directive.remove();
   }, [admin]);
+
+  if (loading && !admin)
+    return (
+      <div role="status" className="grid min-h-screen place-items-center bg-obsidian text-canvas">
+        <MonoLabel>Loading portfolio</MonoLabel>
+      </div>
+    );
 
   return (
     <>

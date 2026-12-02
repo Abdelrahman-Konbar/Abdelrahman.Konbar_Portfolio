@@ -34,8 +34,16 @@ export type ImageBlock = {
   order: number;
   media: MediaAsset;
   caption?: string;
+  alt?: string;
 };
-export type GalleryBlock = { id: string; type: "gallery"; order: number; images: MediaAsset[] };
+export type GalleryBlock = {
+  id: string;
+  type: "gallery";
+  order: number;
+  images: MediaAsset[];
+  alts?: Record<string, string>;
+  captions?: Record<string, string>;
+};
 export type QuoteBlock = {
   id: string;
   type: "quote";
@@ -49,6 +57,7 @@ export type CalloutBlock = {
   order: number;
   title: string;
   body: string;
+  showNotice?: boolean;
 };
 export type ComparisonBlock = {
   id: string;
@@ -58,19 +67,28 @@ export type ComparisonBlock = {
   after?: MediaAsset;
   beforeLabel?: string;
   afterLabel?: string;
+  beforeAlt?: string;
+  afterAlt?: string;
 };
-export type DecisionBlock = { id: string; type: "decision"; order: number; decisionId: string };
+export type DecisionBlock = {
+  id: string;
+  type: "decision";
+  order: number;
+  decisionId: string;
+  decision?: import("../data/projects").Decision;
+};
 export type DiagramBlock = {
   id: string;
   type: "diagram";
   order: number;
   media?: MediaAsset;
   description?: string;
+  alt?: string;
 };
 export type OutcomesBlock = { id: string; type: "outcomes"; order: number; items: string[] };
 
 /** Ordered, CMS-ready blocks. Presentation remains intentionally independent of any CMS vendor. */
-export type CaseStudyBlock =
+export type CaseStudyBlock = (
   | HeadingBlock
   | RichTextBlock
   | ImageBlock
@@ -80,7 +98,23 @@ export type CaseStudyBlock =
   | ComparisonBlock
   | DecisionBlock
   | DiagramBlock
-  | OutcomesBlock;
+  | OutcomesBlock
+) & { sectionId?: CaseStudySectionId; slot?: string };
+
+export const caseStudySections = [
+  { id: "overview", label: "Overview" },
+  { id: "problem", label: "The problem" },
+  { id: "role", label: "My role" },
+  { id: "research", label: "Research & discovery" },
+  { id: "decisions", label: "Strategy & UX decisions" },
+  { id: "architecture", label: "Information architecture & workflows" },
+  { id: "exploration", label: "Design exploration & iterations" },
+  { id: "product", label: "The product" },
+  { id: "system", label: "Design system & interaction details" },
+  { id: "engineering", label: "Design engineering & implementation" },
+  { id: "outcomes", label: "Outcomes & learnings" },
+] as const;
+export type CaseStudySectionId = (typeof caseStudySections)[number]["id"];
 
 export type SocialLink = {
   label: string;

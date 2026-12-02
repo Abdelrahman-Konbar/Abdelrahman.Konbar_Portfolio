@@ -3,7 +3,12 @@ import type { Project } from "../data/projects";
 import { profile, type Experience, expertise } from "../data/profile";
 import { siteContent } from "../data/site";
 import { supabase } from "../lib/supabase";
-import { mapMediaAsset, mapPublishedProject, isCaseStudyBlock } from "./supabaseMapping";
+import {
+  blockMediaIds,
+  hydratePublishedBlocks,
+  mapMediaAsset,
+  mapPublishedProject,
+} from "./supabaseMapping";
 import type { ContentRepository } from "./repository";
 import type { CaseStudyBlock, MediaAsset } from "./types";
 
@@ -57,10 +62,10 @@ async function projectMedia(client: SupabaseClient, projectId: string) {
     // Storage is intentionally private. Phase 03B will resolve approved media IDs
     // through the server-side `media-url` Edge Function; retain placeholders until then.
     const { data: signed, error: urlError } = await client.functions.invoke("media-url", {
-  body: { mediaId: asset.id },
-});
-if (urlError) throw urlError;
-asset.url = signed?.url ?? "";
+      body: { mediaId: asset.id },
+    });
+    if (urlError) console.warn("Published project media could not be signed", asset.id);
+    asset.url = !urlError && typeof signed?.url === "string" ? signed.url : "";
     if ((relation as RecordRow).role === "cover") resolvedCover = asset;
     else gallery.push(asset);
   }
@@ -77,54 +82,17 @@ async function projectBlocks(client: SupabaseClient, projectId: string): Promise
   if (error) throw error;
 
   const rows = (data ?? []).map((row) => row as RecordRow);
-  const mediaIds = rows.flatMap((row) => {
-    const payload = object(row.payload) ?? {};
-    return [
-      payload.mediaId,
-      payload.beforeMediaId,
-      payload.afterMediaId,
-      ...(Array.isArray(payload.mediaIds) ? payload.mediaIds : []),
-    ].filter((id): id is string => typeof id === "string");
-  });
-  const mediaById = new Map<string, MediaAsset>();
+  const mediaIds = blockMediaIds(rows);
+  let mediaRows: unknown[] = [];
   if (mediaIds.length) {
-    const { data: mediaRows } = await client
+    const { data: found, error: mediaError } = await client
       .from("media_assets")
       .select("*")
-      .in("id", [...new Set(mediaIds)]);
-    for (const mediaRow of mediaRows ?? []) {
-      const asset = mapMediaAsset(mediaRow);
-      if (asset) mediaById.set(asset.id, { ...asset, url: "" });
-    }
+      .in("id", mediaIds);
+    if (mediaError) console.warn("Published case-study media could not be loaded", projectId);
+    mediaRows = found ?? [];
   }
-  return rows
-    .map((record) => {
-      const payload = object(record.payload) ?? {};
-      const media =
-        typeof payload.mediaId === "string" ? mediaById.get(payload.mediaId) : undefined;
-      const gallery = Array.isArray(payload.mediaIds)
-        ? payload.mediaIds
-            .map((id) => mediaById.get(String(id)))
-            .filter((item): item is MediaAsset => Boolean(item))
-        : [];
-      const block = {
-        ...payload,
-        id: record.id,
-        type: record.block_type,
-        order: record.display_order,
-      } as RecordRow;
-      if (media && block.type === "image") block.media = media;
-      if (media && block.type === "diagram") block.media = media;
-      if (block.type === "gallery") block.images = gallery;
-      if (block.type === "comparison") {
-        if (typeof payload.beforeMediaId === "string")
-          block.before = mediaById.get(payload.beforeMediaId);
-        if (typeof payload.afterMediaId === "string")
-          block.after = mediaById.get(payload.afterMediaId);
-      }
-      return block;
-    })
-    .filter(isCaseStudyBlock);
+  return hydratePublishedBlocks(rows, mediaRows);
 }
 
 async function mapProject(client: SupabaseClient, row: RecordRow) {
@@ -219,7 +187,7 @@ export function createSupabaseContentRepository(client: SupabaseClient): RemoteC
         const projects = (
           await Promise.all((data ?? []).map((row) => mapProject(client, row as RecordRow)))
         ).filter((project): project is Project => Boolean(project));
-        return projects.length ? { state: "ready", data: projects } : { state: "empty" };
+        return { state: "ready", data: projects };
       } catch (error) {
         return { state: "error", message: message(error) };
       }

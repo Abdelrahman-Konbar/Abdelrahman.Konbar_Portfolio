@@ -1,4 +1,10 @@
-import type { CaseStudyBlock, MediaAsset, PublishingInfo } from "../content/types";
+import type {
+  CaseStudyBlock,
+  CaseStudySectionId,
+  ComparisonBlock,
+  MediaAsset,
+  PublishingInfo,
+} from "../content/types";
 
 export type Atmosphere = "architectural" | "operational" | "clinical";
 
@@ -21,6 +27,9 @@ export type Decision = {
  * Shape is CMS-ready: map these fields 1:1 to collection fields later.
  */
 export type CaseStudy = {
+  statusLabel?: string;
+  noticeText?: string;
+  showNotice?: boolean;
   summary?: string;
   businessProblem?: string;
   userProblem?: string;
@@ -30,10 +39,18 @@ export type CaseStudy = {
   decisions?: Decision[];
   architecture?: string;
   exploration?: string;
+  productDescription?: string;
   designSystem?: string;
   engineering?: string;
   outcomes?: string[]; // verified outcomes only
   learnings?: string;
+  comparison?: ComparisonBlock;
+  architectureDiagram?: MediaAsset;
+  architectureDiagramDescription?: string;
+  systemMedia?: Partial<Record<"tokens" | "components" | "interactions", MediaAsset>>;
+  engineeringMedia?: MediaAsset;
+  engineeringMediaCaption?: string;
+  sectionBlocks?: Partial<Record<CaseStudySectionId, CaseStudyBlock[]>>;
   /** Future CMS-managed blocks. Empty until verified project material is available. */
   blocks?: CaseStudyBlock[];
 };

@@ -1,22 +1,9 @@
-import { useEffect, useState } from "react";
 import type { CaseStudyBlock, MediaAsset } from "../content/types";
-import { supabase } from "../lib/supabase";
+import { useSignedMediaUrl } from "../content/useSignedMediaUrl";
 import { MediaPlaceholder } from "./MediaPlaceholder";
 
 function SignedMedia({ media, label }: { media: MediaAsset; label: string }) {
-  const [url, setUrl] = useState("");
-  useEffect(() => {
-    let active = true;
-    if (!supabase || !media.id) return;
-    void supabase.functions
-      .invoke("media-url", { body: { mediaId: media.id } })
-      .then(({ data }) => {
-        if (active && typeof data?.url === "string") setUrl(data.url);
-      });
-    return () => {
-      active = false;
-    };
-  }, [media.id]);
+  const url = useSignedMediaUrl(media.id);
   return (
     <MediaPlaceholder
       src={url}
@@ -29,11 +16,24 @@ function SignedMedia({ media, label }: { media: MediaAsset; label: string }) {
 }
 
 /** Renders only published, typed blocks. Empty block collections leave the approved template untouched. */
-export function CaseStudyBlocks({ blocks }: { blocks?: readonly CaseStudyBlock[] }) {
+export function CaseStudyBlocks({
+  blocks,
+  inline = false,
+}: {
+  blocks?: readonly CaseStudyBlock[];
+  inline?: boolean;
+}) {
   if (!blocks?.length) return null;
   return (
-    <section aria-label="Case study details" className="border-t border-ink/10 bg-canvas text-ink">
-      <div className="mx-auto max-w-[960px] space-y-10 px-5 py-24 sm:px-8 lg:px-12">
+    <section
+      aria-label="Case study details"
+      className={inline ? "mt-10 text-inherit" : "border-t border-ink/10 bg-canvas text-ink"}
+    >
+      <div
+        className={
+          inline ? "space-y-10" : "mx-auto max-w-[960px] space-y-10 px-5 py-24 sm:px-8 lg:px-12"
+        }
+      >
         {blocks
           .slice()
           .sort((a, b) => a.order - b.order)
@@ -102,7 +102,14 @@ export function CaseStudyBlocks({ blocks }: { blocks?: readonly CaseStudyBlock[]
               return (
                 <div key={block.id} className="grid gap-4 md:grid-cols-2">
                   {block.images.map((media) => (
-                    <SignedMedia key={media.id} media={media} label="Case study image" />
+                    <figure key={media.id}>
+                      <SignedMedia media={media} label="Case study image" />
+                      {(block.captions?.[media.id] || media.caption) && (
+                        <figcaption className="mt-3 text-sm text-ink/60">
+                          {block.captions?.[media.id] || media.caption}
+                        </figcaption>
+                      )}
+                    </figure>
                   ))}
                 </div>
               );

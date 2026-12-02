@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { importApprovedContent } from "../content/initialImport";
+import { caseStudySlots } from "../content/caseStudySections";
+import { blockForSave, swapBlockOrder } from "../content/caseStudyPersistence";
+import { caseStudySections, type CaseStudySectionId } from "../content/types";
 import { supabase } from "../lib/supabase";
 
 type Row = Record<string, any>;
@@ -58,6 +61,7 @@ export function Admin() {
   const [session, setSession] = useState<Session | null>(null),
     [owner, setOwner] = useState<boolean | null>(null),
     [tab, setTab] = useState<Tab>("overview"),
+    [casesDirty, setCasesDirty] = useState(false),
     [notice, setNotice] = useState("");
   useEffect(() => {
     if (!supabase) return;
@@ -122,7 +126,17 @@ export function Admin() {
           {tabs.map(([id, label]) => (
             <button
               key={id}
-              onClick={() => setTab(id)}
+              onClick={() => {
+                if (
+                  tab === "cases" &&
+                  id !== "cases" &&
+                  casesDirty &&
+                  !window.confirm("Discard unsaved case-study changes?")
+                )
+                  return;
+                if (id !== "cases") setCasesDirty(false);
+                setTab(id);
+              }}
               className={`rounded-lg px-3 py-2 text-left text-sm ${tab === id ? "bg-slate-900 text-white" : "bg-white"}`}
             >
               {label}
@@ -140,7 +154,7 @@ export function Admin() {
           )}
           {tab === "settings" && <SiteForm kind="seo" title="Site Settings" notify={setNotice} />}
           {tab === "projects" && <Projects notify={setNotice} />}{" "}
-          {tab === "cases" && <Cases notify={setNotice} />}{" "}
+          {tab === "cases" && <Cases notify={setNotice} onDirtyChange={setCasesDirty} />}{" "}
           {tab === "media" && <Media notify={setNotice} />}{" "}
           {tab === "experience" && <Experience notify={setNotice} />}
           {tab === "expertise" && <Expertise notify={setNotice} />}
@@ -722,10 +736,12 @@ function DirectImageUpload({
   label,
   notify,
   onReady,
+  successMessage = "Image uploaded and selected. Save the block to attach it.",
 }: {
   label: string;
   notify: (value: string) => void;
-  onReady: (mediaId: string) => void;
+  onReady: (mediaId: string) => void | boolean | Promise<void | boolean>;
+  successMessage?: string;
 }) {
   const [file, setFile] = useState<File | null>(null),
     [alt, setAlt] = useState(""),
@@ -733,46 +749,54 @@ function DirectImageUpload({
     [preview, setPreview] = useState("");
   const select = (next: File | null) => {
     setFile(next);
-    setPreview(next ? URL.createObjectURL(next) : "");
+    setPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return next ? URL.createObjectURL(next) : "";
+    });
   };
   const upload = async () => {
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 52_428_800)
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"].includes(file.type) ||
+      file.size > 52_428_800
+    )
       return notify("Choose an image smaller than 50 MiB.");
     setBusy(true);
-    const id = crypto.randomUUID(),
-      path = `drafts/${id}/${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
-    const { error: uploadError } = await supabase!.storage
-      .from("portfolio-private")
-      .upload(path, file, { contentType: file.type });
-    if (uploadError) {
+    try {
+      const id = crypto.randomUUID(),
+        path = `drafts/${id}/${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+      const { error: uploadError } = await supabase!.storage
+        .from("portfolio-private")
+        .upload(path, file, { contentType: file.type });
+      if (uploadError) return notify(uploadError.message);
+      const { error: metadataError } = await supabase!.from("media_assets").insert({
+        id,
+        bucket: "portfolio-private",
+        storage_path: path,
+        media_type: "image",
+        alt_text: alt.trim(),
+        is_public: false,
+      });
+      if (metadataError)
+        return notify(`Image uploaded, but metadata failed: ${metadataError.message}`);
+      const { error: promoteError } = await supabase!.functions.invoke("promote-media", {
+        body: { mediaId: id },
+      });
+      if (promoteError)
+        return notify(
+          `Upload completed, but promotion failed: ${await edgeErrorMessage(promoteError)}`,
+        );
+      const attached = await onReady(id);
+      if (attached === false)
+        return notify("Image uploaded but attachment failed. Select it from the library to retry.");
+      notify(successMessage);
+      setFile(null);
+      select(null);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Image upload failed. Please retry.");
+    } finally {
       setBusy(false);
-      return notify(uploadError.message);
     }
-    const { error: metadataError } = await supabase!.from("media_assets").insert({
-      id,
-      bucket: "portfolio-private",
-      storage_path: path,
-      media_type: "image",
-      alt_text: alt,
-      is_public: false,
-    });
-    if (metadataError) {
-      setBusy(false);
-      return notify(metadataError.message);
-    }
-    const { error: promoteError } = await supabase!.functions.invoke("promote-media", {
-      body: { mediaId: id },
-    });
-    setBusy(false);
-    if (promoteError)
-      return notify(
-        `Upload completed, but promotion failed: ${await edgeErrorMessage(promoteError)}`,
-      );
-    onReady(id);
-    notify("Image uploaded, promoted, and attached.");
-    setFile(null);
-    setPreview("");
   };
   return (
     <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-3">
@@ -811,7 +835,8 @@ function ProjectMedia({
     [attached, setAttached] = useState<Row[]>([]),
     [mediaId, setMediaId] = useState(""),
     [role, setRole] = useState("cover"),
-    [order, setOrder] = useState(0);
+    [order, setOrder] = useState(0),
+    [reordering, setReordering] = useState(false);
   const load = () => {
     void supabase!
       .from("media_assets")
@@ -830,25 +855,86 @@ function ProjectMedia({
       .then(({ data }) => setAttached(data ?? []));
   };
   useEffect(load, [projectId]);
-  const attach = async (selectedMediaId = mediaId) => {
-    if (!selectedMediaId) return;
+  const attach = async (selectedMediaId = mediaId, appendGallery = false) => {
+    if (!selectedMediaId) return false;
     // Replacing a cover only removes its relationship; it never deletes the media asset.
+    const previousCover = attached.find((item) => item.role === "cover");
     if (role === "cover") {
       const { error: removeError } = await supabase!
         .from("project_media")
         .delete()
         .eq("project_id", projectId)
         .eq("role", "cover");
-      if (removeError) return notify(removeError.message);
+      if (removeError) {
+        notify(removeError.message);
+        return false;
+      }
     }
     const { error } = await supabase!.from("project_media").upsert({
       project_id: projectId,
       media_id: selectedMediaId,
       role,
-      display_order: role === "cover" ? 0 : order,
+      display_order:
+        role === "cover"
+          ? 0
+          : appendGallery
+            ? Math.max(
+                -1,
+                ...attached
+                  .filter((item) => item.role === "gallery")
+                  .map((item) => item.display_order),
+              ) + 1
+            : order,
     });
+    if (error && previousCover && role === "cover") {
+      const { error: restoreError } = await supabase!.from("project_media").upsert({
+        project_id: projectId,
+        media_id: previousCover.media_id,
+        role: "cover",
+        display_order: 0,
+      });
+      notify(
+        restoreError
+          ? `Attachment failed and cover restoration failed: ${error.message}; ${restoreError.message}`
+          : `Attachment failed; previous cover restored: ${error.message}`,
+      );
+      return false;
+    }
     notify(error ? error.message : "Media attached.");
     if (!error) load();
+    return !error;
+  };
+  const moveGalleryUp = async (selectedId: string) => {
+    const gallery = attached
+      .filter((item) => item.role === "gallery")
+      .sort((a, b) => a.display_order - b.display_order);
+    const index = gallery.findIndex((item) => item.media_id === selectedId);
+    if (index < 1 || reordering) return;
+    setReordering(true);
+    try {
+      const upper = gallery[index - 1],
+        lower = gallery[index];
+      await swapBlockOrder(
+        { id: upper.media_id, display_order: upper.display_order },
+        { id: lower.media_id, display_order: lower.display_order },
+        Math.max(...gallery.map((item) => item.display_order)) + 1,
+        async (id, display_order) => {
+          const { error } = await supabase!
+            .from("project_media")
+            .update({ display_order })
+            .eq("project_id", projectId)
+            .eq("media_id", id)
+            .eq("role", "gallery");
+          if (error) throw error;
+        },
+      );
+      notify("Gallery order saved.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Unable to reorder gallery.");
+    } finally {
+      setReordering(false);
+      load();
+    }
   };
   const detach = async (attachedMediaId: string) => {
     const { error } = await supabase!
@@ -871,7 +957,8 @@ function ProjectMedia({
       <DirectImageUpload
         label={`Upload and attach as ${role}`}
         notify={notify}
-        onReady={(id) => void attach(id)}
+        onReady={(id) => attach(id, true)}
+        successMessage="Image uploaded and attached to this project."
       />
       <div className="mt-3 grid gap-2 md:grid-cols-4">
         <select
@@ -908,6 +995,11 @@ function ProjectMedia({
         {attached.map((item) => (
           <li key={item.media_id}>
             {item.role} · {(item.media_assets as Row | null)?.alt_text || item.media_id}
+            {item.role === "gallery" && (
+              <Btn disabled={reordering} onClick={() => void moveGalleryUp(String(item.media_id))}>
+                Move up
+              </Btn>
+            )}
             <Btn onClick={() => void detach(String(item.media_id))}>Remove from project</Btn>
           </li>
         ))}
@@ -915,10 +1007,53 @@ function ProjectMedia({
     </div>
   );
 }
-function Cases({ notify }: { notify: (x: string) => void }) {
+function validDecisionPayload(value: unknown) {
+  if (!value || typeof value !== "object") return false;
+  const decision = value as Row;
+  return Boolean(
+    String(decision.challenge ?? "").trim() &&
+    String(decision.context ?? "").trim() &&
+    Array.isArray(decision.alternatives) &&
+    decision.alternatives.length > 0 &&
+    decision.alternatives.every(
+      (option: Row) => String(option.label ?? "").trim() && String(option.note ?? "").trim(),
+    ) &&
+    Array.isArray(decision.constraints) &&
+    decision.constraints.every((constraint: unknown) => typeof constraint === "string") &&
+    Number.isInteger(decision.chosenIndex) &&
+    decision.chosenIndex >= 0 &&
+    decision.chosenIndex < decision.alternatives.length &&
+    String(decision.rationale ?? "").trim() &&
+    String(decision.result ?? "").trim(),
+  );
+}
+function Cases({
+  notify,
+  onDirtyChange,
+}: {
+  notify: (x: string) => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const [projects, setProjects] = useState<Row[]>([]),
     [project, setProject] = useState(""),
-    [blocks, setBlocks] = useState<Row[]>([]);
+    [blocks, setBlocks] = useState<Row[]>([]),
+    [saved, setSaved] = useState<Row[]>([]),
+    [section, setSection] = useState<CaseStudySectionId>("overview"),
+    [slot, setSlot] = useState(""),
+    [busy, setBusy] = useState(false),
+    [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const isDirty = blocks.some(
+    (item) => JSON.stringify(item) !== JSON.stringify(saved.find((old) => old.id === item.id)),
+  );
+  useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
   useEffect(() => {
     void supabase!
       .from("projects")
@@ -929,50 +1064,468 @@ function Cases({ notify }: { notify: (x: string) => void }) {
         if (data?.[0]) setProject((x) => x || data[0].id);
       });
   }, []);
+  const load = async (projectId: string, preserveExceptId?: string) => {
+    const { data, error } = await supabase!
+      .from("case_study_blocks")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("display_order");
+    if (error) return notify(error.message);
+    if (preserveExceptId) {
+      const unsaved = blocks.filter(
+        (item) =>
+          item.id !== preserveExceptId &&
+          JSON.stringify(item) !== JSON.stringify(saved.find((old) => old.id === item.id)),
+      );
+      const unsavedById = new Map(unsaved.map((item) => [item.id, item]));
+      setBlocks([
+        ...(data ?? []).map((item) => unsavedById.get(item.id) ?? item),
+        ...unsaved.filter((item) => !(data ?? []).some((row) => row.id === item.id)),
+      ]);
+    } else setBlocks(data ?? []);
+    setSaved(data ?? []);
+  };
   useEffect(() => {
-    if (project)
-      void supabase!
-        .from("case_study_blocks")
-        .select("*")
-        .eq("project_id", project)
-        .order("display_order")
-        .then(({ data }) => setBlocks(data ?? []));
+    if (project) void load(project);
   }, [project]);
-  const add = () =>
-    setBlocks([
-      ...blocks,
+  const selectedSlot = caseStudySlots.find(
+    (item) => item.sectionId === section && item.slot === slot,
+  );
+  const add = () => {
+    if (!project) return;
+    if (
+      selectedSlot &&
+      selectedSlot.slot !== "decision" &&
+      blocks.some(
+        (item) =>
+          item.payload?.sectionId === section &&
+          item.payload?.slot === selectedSlot.slot &&
+          item.status === "draft",
+      )
+    )
+      return notify("A draft for this field already exists. Edit that draft instead.");
+    const nextOrder = Math.max(-1, ...blocks.map((item) => Number(item.display_order))) + 1;
+    setBlocks((current) => [
+      ...current,
       {
         id: crypto.randomUUID(),
         project_id: project,
-        block_type: "richText",
-        display_order: blocks.length,
-        payload: {},
+        block_type: selectedSlot?.type ?? "richText",
+        display_order: nextOrder,
+        payload: { sectionId: section, ...(selectedSlot ? { slot: selectedSlot.slot } : {}) },
         status: "draft",
       },
     ]);
-  const save = async () => {
-    for (const b of blocks) {
-      const { error } = await supabase!.from("case_study_blocks").upsert({
-        ...b,
-        payload: { ...b.payload, id: b.id, type: b.block_type, order: b.display_order },
-        published_at: b.status === "published" ? b.published_at || new Date().toISOString() : null,
-      });
-      if (error) return notify(error.message);
+    notify("Draft added locally. Save its card to persist it.");
+  };
+  const save = async (block: Row) => {
+    if (busy) return;
+    const payload = {
+      ...block.payload,
+      id: block.id,
+      type: block.block_type,
+      order: block.display_order,
+    };
+    if (block.status === "published") {
+      if (block.block_type === "decision" && !validDecisionPayload(payload.decision))
+        return notify(
+          "Complete the decision, alternatives, chosen option, rationale, and verified result before publishing.",
+        );
+      if (block.block_type === "richText" && !String(payload.body ?? "").trim())
+        return notify("Write the text before publishing this block.");
+      if (
+        block.block_type === "outcomes" &&
+        (!Array.isArray(payload.items) || !payload.items.length)
+      )
+        return notify("Add at least one verified item before publishing.");
+      if (payload.slot === "publicationStatus" && !String(payload.title ?? "").trim())
+        return notify("Add a case-study status label before publishing this field.");
+      if (block.block_type === "comparison" && (!payload.beforeMediaId || !payload.afterMediaId))
+        return notify("Both comparison images are required before publishing.");
+      if ((block.block_type === "image" || block.block_type === "diagram") && !payload.mediaId)
+        return notify("Attach an image before publishing this block.");
+      if (
+        block.block_type === "gallery" &&
+        (!Array.isArray(payload.mediaIds) || !payload.mediaIds.length)
+      )
+        return notify("Add at least one gallery image before publishing.");
     }
-    notify("Blocks saved.");
+    setBusy(true);
+    try {
+      const current = saved.find((item) => item.id === block.id);
+      if (current && current.updated_at) {
+        const { data: latest, error: checkError } = await supabase!
+          .from("case_study_blocks")
+          .select("updated_at")
+          .eq("id", block.id)
+          .single();
+        if (checkError) throw checkError;
+        if (latest.updated_at !== current.updated_at)
+          throw new Error(
+            "This block changed elsewhere. Reload before saving to avoid overwriting it.",
+          );
+      }
+      const row = blockForSave(
+        { ...block, payload } as {
+          id: string;
+          display_order: number;
+          block_type: string;
+          payload: Record<string, unknown>;
+          status: "draft" | "published" | "archived";
+          published_at?: string | null;
+        },
+        new Date().toISOString(),
+      );
+      if (block.status === "published") {
+        const ids = [
+          payload.mediaId,
+          payload.beforeMediaId,
+          payload.afterMediaId,
+          ...(Array.isArray(payload.mediaIds) ? payload.mediaIds : []),
+        ].filter((id: unknown): id is string => typeof id === "string" && Boolean(id.trim()));
+        if (ids.length) {
+          const { data: media, error: mediaError } = await supabase!
+            .from("media_assets")
+            .select("id,is_public,alt_text")
+            .in("id", [...new Set(ids)]);
+          if (mediaError) throw mediaError;
+          if (media?.length !== new Set(ids).size || media.some((asset) => !asset.is_public))
+            throw new Error("Publish each attached image through the existing upload flow first.");
+          if (
+            media.some((asset) => {
+              const override =
+                asset.id === payload.beforeMediaId
+                  ? payload.beforeAlt
+                  : asset.id === payload.afterMediaId
+                    ? payload.afterAlt
+                    : (payload.alts?.[asset.id] ?? payload.alt);
+              return !String(asset.alt_text ?? "").trim() && !String(override ?? "").trim();
+            })
+          )
+            throw new Error("Each published image needs descriptive alt text.");
+        }
+      }
+      const replacing =
+        block.status === "published" && payload.slot && payload.slot !== "decision"
+          ? saved.filter(
+              (item) =>
+                item.id !== block.id &&
+                item.status === "published" &&
+                item.payload?.sectionId === payload.sectionId &&
+                item.payload?.slot === payload.slot,
+            )
+          : [];
+      if (replacing.length) {
+        const { data: latest, error: latestError } = await supabase!
+          .from("case_study_blocks")
+          .select("id,updated_at")
+          .in(
+            "id",
+            replacing.map((item) => item.id),
+          );
+        if (latestError) throw latestError;
+        if (
+          latest?.length !== replacing.length ||
+          replacing.some(
+            (item) =>
+              latest.find((remote) => remote.id === item.id)?.updated_at !== item.updated_at,
+          )
+        )
+          throw new Error(
+            "The published version changed elsewhere. Reload before publishing this draft.",
+          );
+      }
+      const rows = [
+        ...replacing.map((item) => ({ ...item, status: "archived", published_at: null })),
+        row,
+      ];
+      const { error } = await supabase!.from("case_study_blocks").upsert(rows);
+      if (error) throw error;
+      notify(
+        block.status === "published"
+          ? "Published block saved. The public page will update after refresh."
+          : "Block saved.",
+      );
+      await load(project, block.id);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Unable to save block.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async (id: string) => {
+    const original = saved.find((item) => item.id === id);
+    if (!original) {
+      setBlocks((current) => current.filter((item) => item.id !== id));
+      setPendingDelete(null);
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error } = await supabase!
+        .from("case_study_blocks")
+        .delete()
+        .eq("id", id)
+        .eq("project_id", project)
+        .eq("updated_at", original.updated_at)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length)
+        throw new Error("This block changed elsewhere. Reload before deleting it.");
+      notify("Block deleted from the database. Attached media remains in the library.");
+      await load(project, id);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Unable to delete block.");
+    } finally {
+      setBusy(false);
+      setPendingDelete(null);
+    }
+  };
+  const moveUp = async (block: Row) => {
+    const ordered = saved
+      .filter((item) => item.payload?.sectionId === block.payload?.sectionId)
+      .sort((a, b) => a.display_order - b.display_order);
+    const index = ordered.findIndex((item) => item.id === block.id);
+    if (index < 1 || busy) return;
+    const upper = ordered[index - 1];
+    const lower = ordered[index];
+    if (
+      blocks.some(
+        (item) => JSON.stringify(item) !== JSON.stringify(saved.find((x) => x.id === item.id)),
+      )
+    )
+      return notify("Save or discard unsaved changes before reordering.");
+    setBusy(true);
+    try {
+      const { data: latest, error: latestError } = await supabase!
+        .from("case_study_blocks")
+        .select("id,display_order,updated_at")
+        .in("id", [upper.id, lower.id]);
+      if (latestError) throw latestError;
+      if (
+        latest?.length !== 2 ||
+        [upper, lower].some((item) => {
+          const remote = latest.find((row) => row.id === item.id);
+          return (
+            remote?.display_order !== item.display_order || remote?.updated_at !== item.updated_at
+          );
+        })
+      )
+        throw new Error("Block order changed elsewhere. Reload before reordering.");
+      await swapBlockOrder(
+        upper as { id: string; display_order: number },
+        lower as { id: string; display_order: number },
+        Math.max(...saved.map((item) => item.display_order)) + 1,
+        async (id, display_order) => {
+          const { error } = await supabase!
+            .from("case_study_blocks")
+            .update({ display_order })
+            .eq("id", id)
+            .eq("project_id", project)
+            .select("id")
+            .single();
+          if (error) throw error;
+        },
+      );
+      notify("Block order saved.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Unable to reorder blocks.");
+    } finally {
+      await load(project);
+      setBusy(false);
+    }
+  };
+  const changeBlock = (id: string, patch: Row) =>
+    setBlocks((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const renderBlock = (b: Row) => {
+    const isSaved = saved.some((item) => item.id === b.id);
+    const dirty = JSON.stringify(b) !== JSON.stringify(saved.find((item) => item.id === b.id));
+    return (
+      <div key={b.id} className="rounded-xl bg-white p-4 shadow">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-slate-600">
+            {b.status} {dirty ? "· Unsaved changes" : "· Saved"}
+          </span>
+          {b.status === "published" && (
+            <span className="text-xs text-amber-800">
+              Saving this published block updates the public page.
+            </span>
+          )}
+        </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          <label className="text-sm">
+            Section
+            <select
+              className="mt-1 w-full rounded border p-2"
+              value={b.payload?.sectionId ?? ""}
+              onChange={(e) =>
+                changeBlock(b.id, {
+                  payload: {
+                    ...b.payload,
+                    sectionId: e.target.value || undefined,
+                    slot: undefined,
+                  },
+                })
+              }
+            >
+              <option value="">Existing unassigned content</option>
+              {caseStudySections.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Layout field
+            <select
+              className="mt-1 w-full rounded border p-2"
+              value={b.payload?.slot ?? ""}
+              onChange={(e) =>
+                changeBlock(b.id, { payload: { ...b.payload, slot: e.target.value || undefined } })
+              }
+            >
+              <option value="">Additional content in section</option>
+              {caseStudySlots
+                .filter(
+                  (item) => item.sectionId === b.payload?.sectionId && item.type === b.block_type,
+                )
+                .map((item) => (
+                  <option key={item.slot} value={item.slot}>
+                    {item.label}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+        <select
+          aria-label="Block type"
+          value={b.block_type}
+          onChange={(e) =>
+            changeBlock(b.id, {
+              block_type: e.target.value,
+              payload: { ...b.payload, slot: undefined },
+            })
+          }
+        >
+          {[
+            "heading",
+            "richText",
+            "quote",
+            "callout",
+            "outcomes",
+            "decision",
+            "image",
+            "gallery",
+            "comparison",
+            "diagram",
+          ].map((type) => (
+            <option key={type}>{type}</option>
+          ))}
+        </select>
+        <BlockFields
+          block={b}
+          notify={notify}
+          change={(patch) => changeBlock(b.id, { payload: { ...b.payload, ...patch } })}
+        />
+        <select
+          aria-label="Publication status"
+          value={b.status}
+          onChange={(e) => changeBlock(b.id, { status: e.target.value })}
+        >
+          <option>draft</option>
+          <option>published</option>
+          <option>archived</option>
+        </select>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <Btn disabled={busy || !dirty} onClick={() => void save(b)}>
+            Save block
+          </Btn>
+          {isSaved && b.status === "published" && (
+            <Btn
+              disabled={busy}
+              onClick={() => {
+                if (
+                  b.payload?.slot &&
+                  b.payload.slot !== "decision" &&
+                  blocks.some(
+                    (item) =>
+                      item.id !== b.id &&
+                      item.status === "draft" &&
+                      item.payload?.sectionId === b.payload?.sectionId &&
+                      item.payload?.slot === b.payload?.slot,
+                  )
+                )
+                  return notify("A draft for this field already exists. Edit that draft instead.");
+                const nextOrder = Math.max(-1, ...blocks.map((item) => item.display_order)) + 1;
+                const { updated_at: _oldUpdate, ...copy } = b;
+                setBlocks((current) => [
+                  ...current,
+                  {
+                    ...copy,
+                    id: crypto.randomUUID(),
+                    display_order: nextOrder,
+                    status: "draft",
+                    published_at: null,
+                  },
+                ]);
+                notify("Draft copy added locally. Save it before leaving this page.");
+              }}
+            >
+              Create draft copy
+            </Btn>
+          )}
+          <button
+            className="text-sm underline disabled:opacity-50"
+            disabled={
+              busy ||
+              !isSaved ||
+              saved
+                .filter((item) => item.payload?.sectionId === b.payload?.sectionId)
+                .sort((a, c) => a.display_order - c.display_order)[0]?.id === b.id
+            }
+            onClick={() => void moveUp(b)}
+          >
+            Move up
+          </button>
+          <button
+            className="text-sm text-red-700 underline"
+            disabled={busy}
+            onClick={() => setPendingDelete(b.id)}
+          >
+            Remove
+          </button>
+        </div>
+        {pendingDelete === b.id && (
+          <div role="alert" className="mt-3 rounded bg-red-50 p-3 text-sm text-red-900">
+            Delete this {b.status} block? This does not delete its media files.
+            <div className="mt-2 flex gap-2">
+              <Btn disabled={busy} className="bg-red-700" onClick={() => void remove(b.id)}>
+                Confirm delete
+              </Btn>
+              <Btn className="bg-slate-500" onClick={() => setPendingDelete(null)}>
+                Cancel
+              </Btn>
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
   return (
     <section>
       <div className="flex justify-between">
         <h2 className="text-2xl font-semibold">Case Studies</h2>
-        <Btn disabled={!project} onClick={add}>
-          Add block
-        </Btn>
       </div>
       <select
         className="mt-5 rounded border p-2"
         value={project}
-        onChange={(e) => setProject(e.target.value)}
+        onChange={(e) => {
+          if (isDirty && !window.confirm("Discard unsaved case-study changes?")) return;
+          setBlocks([]);
+          setSaved([]);
+          setProject(e.target.value);
+        }}
       >
         {projects.map((p) => (
           <option key={p.id} value={p.id}>
@@ -980,93 +1533,167 @@ function Cases({ notify }: { notify: (x: string) => void }) {
           </option>
         ))}
       </select>
-      <div className="mt-5 space-y-3">
-        {blocks.map((b) => (
-          <div key={b.id} className="rounded-xl bg-white p-4 shadow">
-            <select
-              value={b.block_type}
-              onChange={(e) =>
-                setBlocks(
-                  blocks.map((x) => (x.id === b.id ? { ...x, block_type: e.target.value } : x)),
-                )
-              }
-            >
-              {[
-                "heading",
-                "richText",
-                "quote",
-                "callout",
-                "outcomes",
-                "decision",
-                "image",
-                "gallery",
-                "comparison",
-                "diagram",
-              ].map((x) => (
-                <option key={x}>{x}</option>
+      <div className="mt-5 rounded-xl bg-white p-4 shadow">
+        <p className="font-medium">Add content to an existing section</p>
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          <select
+            aria-label="Case study section"
+            className="rounded border p-2"
+            value={section}
+            onChange={(e) => {
+              setSection(e.target.value as CaseStudySectionId);
+              setSlot("");
+            }}
+          >
+            {caseStudySections.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Existing layout field"
+            className="rounded border p-2"
+            value={slot}
+            onChange={(e) => setSlot(e.target.value)}
+          >
+            <option value="">Additional content block inside this section</option>
+            {caseStudySlots
+              .filter((item) => item.sectionId === section)
+              .map((item) => (
+                <option key={item.slot} value={item.slot}>
+                  {item.label}
+                </option>
               ))}
-            </select>
-            <BlockFields
-              block={b}
-              notify={notify}
-              change={(patch) =>
-                setBlocks(
-                  blocks.map((x) =>
-                    x.id === b.id ? { ...x, payload: { ...x.payload, ...patch } } : x,
-                  ),
-                )
-              }
-            />
-            <select
-              value={b.status}
-              onChange={(e) =>
-                setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, status: e.target.value } : x)))
-              }
-            >
-              <option>draft</option>
-              <option>published</option>
-              <option>archived</option>
-            </select>
-            <div className="mt-3 flex gap-2">
-              <button
-                className="text-sm underline"
-                disabled={b.display_order === 0}
-                onClick={() =>
-                  setBlocks(
-                    blocks.map((x) =>
-                      x.id === b.id
-                        ? { ...x, display_order: x.display_order - 1 }
-                        : x.display_order === b.display_order - 1
-                          ? { ...x, display_order: x.display_order + 1 }
-                          : x,
-                    ),
-                  )
-                }
-              >
-                Move up
-              </button>
-              <button
-                className="text-sm text-red-700 underline"
-                onClick={() =>
-                  setBlocks(
-                    blocks
-                      .filter((x) => x.id !== b.id)
-                      .map((x, index) => ({ ...x, display_order: index })),
-                  )
-                }
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
+          </select>
+        </div>
+        <Btn className="mt-3" disabled={!project || busy} onClick={add}>
+          Add draft block
+        </Btn>
+        <p className="mt-2 text-xs text-slate-600">
+          Drafts are private. The existing page changes only when its blocks are published.
+        </p>
       </div>
-      <Btn className="mt-4" onClick={() => void save()}>
-        Save blocks
-      </Btn>
+      {caseStudySections.map((item) => {
+        const group = blocks
+          .filter((block) => block.payload?.sectionId === item.id)
+          .sort((a, b) => a.display_order - b.display_order);
+        return group.length ? (
+          <div key={item.id} className="mt-6 space-y-3">
+            <h3 className="text-lg font-semibold">{item.label}</h3>
+            {group.map(renderBlock)}
+          </div>
+        ) : null;
+      })}
+      {blocks.some((block) => !block.payload?.sectionId) && (
+        <div className="mt-6 space-y-3">
+          <h3 className="text-lg font-semibold">Existing unassigned blocks</h3>
+          <p className="text-sm text-slate-600">
+            These blocks are preserved in their original state and order. Assign a section only if
+            you intend to place one in the template.
+          </p>
+          {blocks
+            .filter((block) => !block.payload?.sectionId)
+            .sort((a, b) => a.display_order - b.display_order)
+            .map(renderBlock)}
+        </div>
+      )}
     </section>
   );
 }
+function AdminMediaPreview({
+  mediaId,
+  label,
+  alt,
+}: {
+  mediaId: string;
+  label: string;
+  alt?: string;
+}) {
+  const [preview, setPreview] = useState<{ url: string; alt: string } | null>(null);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setPreview(null);
+    setMessage(mediaId.trim() ? "Loading image preview…" : "No image selected yet.");
+    if (!mediaId.trim()) return;
+
+    const load = async () => {
+      try {
+        const { data: asset, error: lookupError } = await supabase!
+          .from("media_assets")
+          .select("bucket,storage_path,alt_text,media_type")
+          .eq("id", mediaId.trim())
+          .maybeSingle();
+        if (!active) return;
+        if (lookupError || !asset || asset.media_type !== "image") {
+          setPreview(null);
+          setMessage("Image preview unavailable. Check the media ID and owner access.");
+          return;
+        }
+        if (asset.bucket !== "portfolio-private" && asset.bucket !== "portfolio-published") {
+          setPreview(null);
+          setMessage("Image preview unavailable: unexpected storage bucket.");
+          return;
+        }
+        const { data, error } = await supabase!.storage
+          .from(asset.bucket)
+          .createSignedUrl(asset.storage_path, 300);
+        if (!active) return;
+        if (error || !data?.signedUrl) {
+          setPreview(null);
+          setMessage("Image preview unavailable. Storage access may have expired.");
+          return;
+        }
+        setPreview({ url: data.signedUrl, alt: asset.alt_text || label });
+        setMessage("");
+      } catch {
+        if (!active) return;
+        setPreview(null);
+        setMessage("Image preview unavailable. Check the connection and retry.");
+      }
+    };
+    void load();
+    const refresh = window.setInterval(() => void load(), 240_000);
+    return () => {
+      active = false;
+      window.clearInterval(refresh);
+    };
+  }, [mediaId, label]);
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <p className="mb-2 text-sm font-medium">{label} preview</p>
+      {preview ? (
+        <img
+          src={preview.url}
+          alt={alt || preview.alt}
+          className="max-h-48 w-full rounded object-contain"
+          onError={() => {
+            setPreview(null);
+            setMessage("Image could not be displayed. Check the stored file.");
+          }}
+        />
+      ) : (
+        <p role="status" className="text-sm text-slate-600">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function updateDecisionDraft(decision: Row, blockId: string, patch: Row): Row {
+  return {
+    ...decision,
+    id: decision.id || blockId,
+    constraints: Array.isArray(decision.constraints) ? decision.constraints : [],
+    chosenIndex: Number.isInteger(decision.chosenIndex) ? decision.chosenIndex : 0,
+    ...patch,
+  };
+}
+
 function BlockFields({
   block,
   change,
@@ -1109,6 +1736,29 @@ function BlockFields({
         </label>
       </>
     );
+  if (block.block_type === "callout" && payload.slot === "publicationStatus")
+    return (
+      <div className="mt-3 space-y-3">
+        <label className="block text-sm">
+          Case-study status label
+          <Input value={text("title")} onChange={(e) => change({ title: e.target.value })} />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={payload.showNotice !== false}
+            onChange={(e) => change({ showNotice: e.target.checked })}
+          />
+          Show status notice banner
+        </label>
+        {payload.showNotice !== false && (
+          <label className="block text-sm">
+            Notice text
+            <Area value={text("body")} onChange={(e) => change({ body: e.target.value })} />
+          </label>
+        )}
+      </div>
+    );
   if (block.block_type === "callout")
     return (
       <>
@@ -1139,16 +1789,122 @@ function BlockFields({
         />
       </label>
     );
-  if (block.block_type === "decision")
+  if (block.block_type === "decision") {
+    const decision = (payload.decision ?? {}) as Row;
+    const alternatives = Array.isArray(decision.alternatives)
+      ? (decision.alternatives as Row[])
+      : [];
+    const setDecision = (patch: Row) =>
+      change({ decision: updateDecisionDraft(decision, block.id, patch) });
     return (
-      <label className="mt-3 block">
-        Existing decision ID
-        <Input
-          value={text("decisionId")}
-          onChange={(e) => change({ decisionId: e.target.value })}
-        />
-      </label>
+      <div className="mt-3 space-y-3 rounded-lg border border-slate-200 p-3">
+        <p className="text-sm font-medium">Decision Explorer content</p>
+        <label className="block text-sm">
+          Challenge
+          <Area
+            value={decision.challenge ?? ""}
+            onChange={(e) => setDecision({ challenge: e.target.value })}
+          />
+        </label>
+        <label className="block text-sm">
+          Context
+          <Area
+            value={decision.context ?? ""}
+            onChange={(e) => setDecision({ context: e.target.value })}
+          />
+        </label>
+        <p className="text-sm font-medium">Alternatives</p>
+        {alternatives.map((option, index) => (
+          <div key={index} className="rounded border p-2">
+            <label className="block text-sm">
+              Option {index + 1}
+              <Input
+                value={option.label ?? ""}
+                onChange={(e) =>
+                  setDecision({
+                    alternatives: alternatives.map((item, i) =>
+                      i === index ? { ...item, label: e.target.value } : item,
+                    ),
+                  })
+                }
+              />
+            </label>
+            <label className="block text-sm">
+              Trade-off
+              <Area
+                value={option.note ?? ""}
+                onChange={(e) =>
+                  setDecision({
+                    alternatives: alternatives.map((item, i) =>
+                      i === index ? { ...item, note: e.target.value } : item,
+                    ),
+                  })
+                }
+              />
+            </label>
+            <button
+              className="text-sm text-red-700 underline"
+              onClick={() =>
+                setDecision({
+                  alternatives: alternatives.filter((_, i) => i !== index),
+                  chosenIndex: 0,
+                })
+              }
+            >
+              Remove option
+            </button>
+          </div>
+        ))}
+        <Btn
+          onClick={() => setDecision({ alternatives: [...alternatives, { label: "", note: "" }] })}
+        >
+          Add alternative
+        </Btn>
+        <label className="block text-sm">
+          Constraints, one per line
+          <Area
+            value={Array.isArray(decision.constraints) ? decision.constraints.join("\n") : ""}
+            onChange={(e) =>
+              setDecision({
+                constraints: e.target.value
+                  .split("\n")
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+              })
+            }
+          />
+        </label>
+        <label className="block text-sm">
+          Chosen alternative
+          <select
+            className="mt-1 w-full rounded border p-2"
+            value={decision.chosenIndex ?? 0}
+            onChange={(e) => setDecision({ chosenIndex: Number(e.target.value) })}
+          >
+            {alternatives.map((option, index) => (
+              <option key={index} value={index}>
+                {option.label || `Option ${index + 1}`}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          Rationale
+          <Area
+            value={decision.rationale ?? ""}
+            onChange={(e) => setDecision({ rationale: e.target.value })}
+          />
+        </label>
+        <label className="block text-sm">
+          Verified result (required to publish)
+          <Area
+            value={decision.result ?? ""}
+            onChange={(e) => setDecision({ result: e.target.value })}
+          />
+        </label>
+      </div>
     );
+  }
   if (block.block_type === "comparison")
     return (
       <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -1165,6 +1921,41 @@ function BlockFields({
             value={text("afterMediaId")}
             onChange={(e) => change({ afterMediaId: e.target.value })}
           />
+        </label>
+        <AdminMediaPreview
+          mediaId={text("beforeMediaId")}
+          label="Before image"
+          alt={text("beforeAlt")}
+        />
+        <AdminMediaPreview
+          mediaId={text("afterMediaId")}
+          label="After image"
+          alt={text("afterAlt")}
+        />
+        <label>
+          Before label
+          <Input
+            value={text("beforeLabel")}
+            onChange={(e) => change({ beforeLabel: e.target.value })}
+          />
+        </label>
+        <label>
+          After label
+          <Input
+            value={text("afterLabel")}
+            onChange={(e) => change({ afterLabel: e.target.value })}
+          />
+        </label>
+        <label>
+          Before image alt text
+          <Input
+            value={text("beforeAlt")}
+            onChange={(e) => change({ beforeAlt: e.target.value })}
+          />
+        </label>
+        <label>
+          After image alt text
+          <Input value={text("afterAlt")} onChange={(e) => change({ afterAlt: e.target.value })} />
         </label>
         <DirectImageUpload
           label="Upload before image"
@@ -1184,6 +1975,10 @@ function BlockFields({
         <label className="mt-3 block">
           Media ID
           <Input value={text("mediaId")} onChange={(e) => change({ mediaId: e.target.value })} />
+        </label>
+        <label className="mt-3 block">
+          Image alt text override
+          <Input value={text("alt")} onChange={(e) => change({ alt: e.target.value })} />
         </label>
         <DirectImageUpload
           label="Upload image"
@@ -1206,19 +2001,39 @@ function BlockFields({
       </>
     );
   return (
-    <label className="mt-3 block">
-      Gallery media IDs, one per line
-      <Area
-        value={lines("mediaIds")}
-        onChange={(e) =>
-          change({
-            mediaIds: e.target.value
-              .split("\n")
-              .map((x) => x.trim())
-              .filter(Boolean),
-          })
-        }
-      />
+    <div className="mt-3">
+      <label className="block">
+        Gallery media IDs, one per line
+        <Area
+          value={lines("mediaIds")}
+          onChange={(e) =>
+            change({
+              mediaIds: e.target.value
+                .split("\n")
+                .map((x) => x.trim())
+                .filter(Boolean),
+            })
+          }
+        />
+      </label>
+      {(Array.isArray(payload.mediaIds) ? payload.mediaIds : []).map((id: string) => (
+        <div key={id} className="mt-2 grid gap-2 rounded border p-2 md:grid-cols-2">
+          <label className="text-sm">
+            Alt text for {id}
+            <Input
+              value={String(payload.alts?.[id] ?? "")}
+              onChange={(e) => change({ alts: { ...payload.alts, [id]: e.target.value } })}
+            />
+          </label>
+          <label className="text-sm">
+            Caption
+            <Input
+              value={String(payload.captions?.[id] ?? "")}
+              onChange={(e) => change({ captions: { ...payload.captions, [id]: e.target.value } })}
+            />
+          </label>
+        </div>
+      ))}
       <DirectImageUpload
         label="Upload gallery image"
         notify={notify}
@@ -1226,7 +2041,7 @@ function BlockFields({
           change({ mediaIds: [...(Array.isArray(payload.mediaIds) ? payload.mediaIds : []), id] })
         }
       />
-    </label>
+    </div>
   );
 }
 function Media({ notify }: { notify: (x: string) => void }) {

@@ -7,6 +7,8 @@ import { DecisionExplorer } from "../components/DecisionExplorer";
 import { MediaPlaceholder } from "../components/MediaPlaceholder";
 import { Arrow, EASE, LineReveal, MonoLabel, Reveal } from "../components/ui";
 import { usePublicContent } from "../content/publicContent";
+import { useSignedMediaUrl } from "../content/useSignedMediaUrl";
+import type { CaseStudyBlock } from "../content/types";
 import { nextProject, sampleDecision, type Project } from "../data/projects";
 import { Link } from "../lib/router";
 
@@ -86,6 +88,7 @@ function Block({
   kicker,
   children,
   tone = "light",
+  extraBlocks,
 }: {
   id: string;
   index: number;
@@ -93,6 +96,7 @@ function Block({
   kicker?: string;
   children: ReactNode;
   tone?: "light" | "dark";
+  extraBlocks?: readonly CaseStudyBlock[];
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28">
@@ -109,7 +113,10 @@ function Block({
       >
         {title}
       </h2>
-      <div className="mt-10">{children}</div>
+      <div className="mt-10">
+        {children}
+        <CaseStudyBlocks blocks={extraBlocks} inline />
+      </div>
     </section>
   );
 }
@@ -139,6 +146,13 @@ export function CaseStudy({ project }: { project: Project }) {
   const profile = usePublicContent().getSiteSettings();
   const t = heroTheme[project.atmosphere];
   const cs = project.caseStudy;
+  const beforeUrl = useSignedMediaUrl(cs.comparison?.before?.id);
+  const afterUrl = useSignedMediaUrl(cs.comparison?.after?.id);
+  const architectureUrl = useSignedMediaUrl(cs.architectureDiagram?.id);
+  const tokensUrl = useSignedMediaUrl(cs.systemMedia?.tokens?.id);
+  const componentsUrl = useSignedMediaUrl(cs.systemMedia?.components?.id);
+  const interactionsUrl = useSignedMediaUrl(cs.systemMedia?.interactions?.id);
+  const engineeringUrl = useSignedMediaUrl(cs.engineeringMedia?.id);
   const next = nextProject(project.slug);
   const active = useActiveSection();
   const reduce = useReducedMotion();
@@ -199,7 +213,7 @@ export function CaseStudy({ project }: { project: Project }) {
               ["Product", project.kind],
               ["Domain", project.category],
               ["Contribution", project.contribution.join(", ")],
-              ["Status", "Case study in progress"],
+              ["Status", cs.statusLabel || "Case study in progress"],
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className={t.muted}>
@@ -229,15 +243,21 @@ export function CaseStudy({ project }: { project: Project }) {
       </header>
 
       {/* Status notice */}
-      <div className="border-y border-ink/10 bg-lime text-ink">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px] sm:px-8 lg:px-12">
-          <MonoLabel>Work in progress</MonoLabel>
-          <span>
-            This case study is being written. The structure below shows what it will cover — no
-            content here is invented.
-          </span>
+      {cs.showNotice !== false && (
+        <div className="border-y border-ink/10 bg-lime text-ink">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px] sm:px-8 lg:px-12">
+            <MonoLabel>{cs.statusLabel || "Work in progress"}</MonoLabel>
+            <span>
+              {cs.noticeText || (
+                <>
+                  This case study is being written. The structure below shows what it will cover —
+                  no content here is invented.
+                </>
+              )}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Body */}
       <div className="bg-canvas text-ink">
@@ -270,7 +290,13 @@ export function CaseStudy({ project }: { project: Project }) {
           </nav>
 
           <div className="space-y-32 lg:col-span-9">
-            <Block id="overview" index={0} title="Overview" kicker="Executive summary">
+            <Block
+              id="overview"
+              index={0}
+              title="Overview"
+              kicker="Executive summary"
+              extraBlocks={cs.sectionBlocks?.overview}
+            >
               <div className="grid gap-10 md:grid-cols-5">
                 <div className="md:col-span-3">
                   {cs.summary ? (
@@ -304,7 +330,13 @@ export function CaseStudy({ project }: { project: Project }) {
               </div>
             </Block>
 
-            <Block id="problem" index={1} title="The problem" kicker="Business & user">
+            <Block
+              id="problem"
+              index={1}
+              title="The problem"
+              kicker="Business & user"
+              extraBlocks={cs.sectionBlocks?.problem}
+            >
               <div className="grid gap-px overflow-hidden rounded-2xl border border-ink/10 bg-ink/10 md:grid-cols-2">
                 {[
                   [
@@ -328,7 +360,13 @@ export function CaseStudy({ project }: { project: Project }) {
               </div>
             </Block>
 
-            <Block id="role" index={2} title="My role" kicker="Responsibilities">
+            <Block
+              id="role"
+              index={2}
+              title="My role"
+              kicker="Responsibilities"
+              extraBlocks={cs.sectionBlocks?.role}
+            >
               <div className="grid gap-10 md:grid-cols-5">
                 <div className="md:col-span-2">
                   <MonoLabel className="text-ink/50">Contribution</MonoLabel>
@@ -364,6 +402,7 @@ export function CaseStudy({ project }: { project: Project }) {
               id="research"
               index={3}
               title="Research & discovery"
+              extraBlocks={cs.sectionBlocks?.research}
               kicker="Included only where conducted"
             >
               <Text
@@ -383,6 +422,7 @@ export function CaseStudy({ project }: { project: Project }) {
                 id="decisions"
                 index={4}
                 title="Strategy & UX decisions"
+                extraBlocks={cs.sectionBlocks?.decisions}
                 kicker="Reasoning, not decoration"
                 tone="dark"
               >
@@ -410,15 +450,21 @@ export function CaseStudy({ project }: { project: Project }) {
               id="architecture"
               index={5}
               title="Information architecture & workflows"
+              extraBlocks={cs.sectionBlocks?.architecture}
               kicker="Structure"
             >
               <MediaPlaceholder
+                src={architectureUrl}
+                alt={cs.architectureDiagram?.alt}
                 label="IA / workflow diagram"
                 tone="light"
                 ratio="21 / 9"
                 className="rounded-2xl"
                 note="Diagram to be added"
               />
+              {cs.architectureDiagramDescription && (
+                <p className="mt-3 text-sm text-ink/60">{cs.architectureDiagramDescription}</p>
+              )}
               <div className="mt-8 max-w-2xl">
                 <Text
                   value={cs.architecture}
@@ -431,9 +477,17 @@ export function CaseStudy({ project }: { project: Project }) {
               id="exploration"
               index={6}
               title="Design exploration & iterations"
+              extraBlocks={cs.sectionBlocks?.exploration}
               kicker="Drag to compare"
             >
-              <CompareSlider />
+              <CompareSlider
+                before={beforeUrl}
+                after={afterUrl}
+                beforeAlt={cs.comparison?.before?.alt}
+                afterAlt={cs.comparison?.after?.alt}
+                beforeLabel={cs.comparison?.beforeLabel}
+                afterLabel={cs.comparison?.afterLabel}
+              />
               <div className="mt-8 max-w-2xl">
                 <Text
                   value={cs.exploration}
@@ -466,7 +520,8 @@ export function CaseStudy({ project }: { project: Project }) {
                 </h2>
               </div>
               <p className="max-w-sm text-[15px] text-steel">
-                High-fidelity screens will be placed here once final assets are prepared.
+                {cs.productDescription ||
+                  "High-fidelity screens will be placed here once final assets are prepared."}
               </p>
             </div>
             <div className="mt-12 grid gap-4 md:grid-cols-6">
@@ -507,6 +562,7 @@ export function CaseStudy({ project }: { project: Project }) {
                 />
               </Reveal>
             </div>
+            <CaseStudyBlocks blocks={cs.sectionBlocks?.product} inline />
           </div>
         </section>
 
@@ -517,12 +573,21 @@ export function CaseStudy({ project }: { project: Project }) {
               id="system"
               index={8}
               title="Design system & interaction details"
+              extraBlocks={cs.sectionBlocks?.system}
               kicker="Components & behaviour"
             >
               <div className="grid gap-4 sm:grid-cols-3">
-                {["Tokens", "Components", "Interaction states"].map((l) => (
+                {(
+                  [
+                    ["Tokens", tokensUrl, cs.systemMedia?.tokens?.alt],
+                    ["Components", componentsUrl, cs.systemMedia?.components?.alt],
+                    ["Interaction states", interactionsUrl, cs.systemMedia?.interactions?.alt],
+                  ] as const
+                ).map(([l, src, alt]) => (
                   <MediaPlaceholder
                     key={l}
+                    src={src}
+                    alt={alt}
                     label={l}
                     tone="light"
                     ratio="1 / 1"
@@ -543,6 +608,7 @@ export function CaseStudy({ project }: { project: Project }) {
               id="engineering"
               index={9}
               title="Design engineering & implementation"
+              extraBlocks={cs.sectionBlocks?.engineering}
               kicker="Design → code"
             >
               <div className="grid gap-8 md:grid-cols-5">
@@ -561,17 +627,28 @@ export function CaseStudy({ project }: { project: Project }) {
                       <MonoLabel className="ml-3 text-steel/70">implementation</MonoLabel>
                     </div>
                     <MediaPlaceholder
+                      src={engineeringUrl}
+                      alt={cs.engineeringMedia?.alt}
                       label="Code / implementation detail"
                       ratio="16 / 9"
                       note="To be added"
                       className="border-0"
                     />
                   </div>
+                  {cs.engineeringMediaCaption && (
+                    <p className="mt-3 text-sm text-ink/60">{cs.engineeringMediaCaption}</p>
+                  )}
                 </div>
               </div>
             </Block>
 
-            <Block id="outcomes" index={10} title="Outcomes & learnings" kicker="Verified only">
+            <Block
+              id="outcomes"
+              index={10}
+              title="Outcomes & learnings"
+              kicker="Verified only"
+              extraBlocks={cs.sectionBlocks?.outcomes}
+            >
               {cs.outcomes?.length ? (
                 <ul className="grid gap-4 md:grid-cols-2">
                   {cs.outcomes.map((o) => (

@@ -1,5 +1,6 @@
 import type { CaseStudyBlock, MediaAsset } from "./types";
 import type { Project } from "../data/projects";
+import { caseStudyFromBlocks } from "./caseStudySections.ts";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -9,6 +10,84 @@ const stringValue = (value: unknown, fallback = "") =>
   typeof value === "string" ? value : fallback;
 const stringList = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+export function blockMediaIds(rows: readonly UnknownRecord[]): string[] {
+  return [
+    ...new Set(
+      rows.flatMap((row) => {
+        const payload = isRecord(row.payload) ? row.payload : {};
+        return [
+          payload.mediaId,
+          payload.beforeMediaId,
+          payload.afterMediaId,
+          ...(Array.isArray(payload.mediaIds) ? payload.mediaIds : []),
+        ].filter((id): id is string => typeof id === "string" && Boolean(id));
+      }),
+    ),
+  ];
+}
+
+export function hydratePublishedBlocks(
+  rows: readonly UnknownRecord[],
+  mediaRows: readonly unknown[],
+): CaseStudyBlock[] {
+  const mediaById = new Map<string, MediaAsset>();
+  for (const row of mediaRows) {
+    const media = mapMediaAsset(row);
+    if (media) mediaById.set(media.id, { ...media, url: "" });
+  }
+  return rows
+    .map((record) => {
+      const payload = isRecord(record.payload) ? record.payload : {};
+      const media =
+        typeof payload.mediaId === "string" ? mediaById.get(payload.mediaId) : undefined;
+      const gallery = Array.isArray(payload.mediaIds)
+        ? payload.mediaIds
+            .map((id) => {
+              const asset = mediaById.get(String(id));
+              const alts = isRecord(payload.alts) ? payload.alts : {};
+              return asset && typeof alts[asset.id] === "string"
+                ? { ...asset, alt: alts[asset.id] as string }
+                : asset;
+            })
+            .filter((asset): asset is MediaAsset => Boolean(asset))
+        : [];
+      const block: UnknownRecord = {
+        ...payload,
+        id: record.id,
+        type: record.block_type,
+        order: record.display_order,
+      };
+      if (media && (block.type === "image" || block.type === "diagram"))
+        block.media =
+          typeof payload.alt === "string" && payload.alt.trim()
+            ? { ...media, alt: payload.alt }
+            : media;
+      if (block.type === "gallery") block.images = gallery;
+      if (block.type === "comparison") {
+        const before =
+          typeof payload.beforeMediaId === "string"
+            ? mediaById.get(payload.beforeMediaId)
+            : undefined;
+        const after =
+          typeof payload.afterMediaId === "string"
+            ? mediaById.get(payload.afterMediaId)
+            : undefined;
+        if (before)
+          block.before =
+            typeof payload.beforeAlt === "string" && payload.beforeAlt.trim()
+              ? { ...before, alt: payload.beforeAlt }
+              : before;
+        if (after)
+          block.after =
+            typeof payload.afterAlt === "string" && payload.afterAlt.trim()
+              ? { ...after, alt: payload.afterAlt }
+              : after;
+      }
+      return block;
+    })
+    .filter(isCaseStudyBlock);
+}
 
 export function isCaseStudyBlock(value: unknown): value is CaseStudyBlock {
   if (
@@ -78,6 +157,6 @@ export function mapPublishedProject(
     atmosphere: (stringValue(row.atmosphere) || "architectural") as Project["atmosphere"],
     featured: row.featured === true,
     media,
-    caseStudy: { blocks },
+    caseStudy: caseStudyFromBlocks(blocks),
   };
 }
