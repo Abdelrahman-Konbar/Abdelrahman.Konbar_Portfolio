@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { importApprovedContent } from "../content/initialImport";
 import { caseStudySlots } from "../content/caseStudySections";
+import { caseStudyLoadError, nextBlockOrder } from "../content/caseStudyAdminSafety";
 import { blockForSave, swapBlockOrder } from "../content/caseStudyPersistence";
 import { caseStudySections, type CaseStudySectionId } from "../content/types";
+import { projects as approvedProjects } from "../data/projects";
 import { supabase } from "../lib/supabase";
 
 type Row = Record<string, any>;
@@ -1035,13 +1037,17 @@ function Cases({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const [projects, setProjects] = useState<Row[]>([]),
-    [project, setProject] = useState(""),
+    [project, setProject] = useState(approvedProjects[0]?.id ?? ""),
     [blocks, setBlocks] = useState<Row[]>([]),
     [saved, setSaved] = useState<Row[]>([]),
+    [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading"),
+    [loadMessage, setLoadMessage] = useState(""),
+    [projectsMessage, setProjectsMessage] = useState(""),
     [section, setSection] = useState<CaseStudySectionId>("overview"),
     [slot, setSlot] = useState(""),
     [busy, setBusy] = useState(false),
     [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const loadRequest = useRef(0);
   const isDirty = blocks.some(
     (item) => JSON.stringify(item) !== JSON.stringify(saved.find((old) => old.id === item.id)),
   );
@@ -1059,18 +1065,40 @@ function Cases({
       .from("projects")
       .select("id,name")
       .order("display_order")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) {
+          setProjectsMessage(`Unable to load project choices: ${error.message}`);
+          return;
+        }
         setProjects(data ?? []);
-        if (data?.[0]) setProject((x) => x || data[0].id);
+        if (data?.[0])
+          setProject((current) => (data.some((row) => row.id === current) ? current : data[0].id));
+        else
+          setProjectsMessage(
+            "Project choices were not returned. Editing requires the selected project's blocks to load successfully.",
+          );
       });
   }, []);
   const load = async (projectId: string, preserveExceptId?: string) => {
+    const requestId = ++loadRequest.current;
+    setLoadState("loading");
+    setLoadMessage("");
     const { data, error } = await supabase!
       .from("case_study_blocks")
       .select("*")
       .eq("project_id", projectId)
       .order("display_order");
-    if (error) return notify(error.message);
+    if (requestId !== loadRequest.current) return;
+    if (error) {
+      setLoadMessage(`Unable to load existing blocks: ${error.message}`);
+      setLoadState("error");
+      return;
+    }
+    const safetyError = caseStudyLoadError(projectId, data ?? []);
+    if (safetyError) {
+      setLoadMessage(safetyError);
+      setLoadState("error");
+    } else setLoadState("ready");
     if (preserveExceptId) {
       const unsaved = blocks.filter(
         (item) =>
@@ -1092,7 +1120,7 @@ function Cases({
     (item) => item.sectionId === section && item.slot === slot,
   );
   const add = () => {
-    if (!project) return;
+    if (!project || loadState !== "ready") return;
     if (
       selectedSlot &&
       selectedSlot.slot !== "decision" &&
@@ -1104,7 +1132,9 @@ function Cases({
       )
     )
       return notify("A draft for this field already exists. Edit that draft instead.");
-    const nextOrder = Math.max(-1, ...blocks.map((item) => Number(item.display_order))) + 1;
+    const nextOrder = nextBlockOrder(
+      blocks.map((item) => ({ display_order: Number(item.display_order) })),
+    );
     setBlocks((current) => [
       ...current,
       {
@@ -1119,7 +1149,7 @@ function Cases({
     notify("Draft added locally. Save its card to persist it.");
   };
   const save = async (block: Row) => {
-    if (busy) return;
+    if (busy || loadState !== "ready") return;
     const payload = {
       ...block.payload,
       id: block.id,
@@ -1254,6 +1284,7 @@ function Cases({
     }
   };
   const remove = async (id: string) => {
+    if (loadState !== "ready") return;
     const original = saved.find((item) => item.id === id);
     if (!original) {
       setBlocks((current) => current.filter((item) => item.id !== id));
@@ -1282,6 +1313,7 @@ function Cases({
     }
   };
   const moveUp = async (block: Row) => {
+    if (loadState !== "ready") return;
     const ordered = saved
       .filter((item) => item.payload?.sectionId === block.payload?.sectionId)
       .sort((a, b) => a.display_order - b.display_order);
@@ -1438,12 +1470,12 @@ function Cases({
           <option>archived</option>
         </select>
         <div className="mt-3 flex flex-wrap gap-3">
-          <Btn disabled={busy || !dirty} onClick={() => void save(b)}>
+          <Btn disabled={busy || loadState !== "ready" || !dirty} onClick={() => void save(b)}>
             Save block
           </Btn>
           {isSaved && b.status === "published" && (
             <Btn
-              disabled={busy}
+              disabled={busy || loadState !== "ready"}
               onClick={() => {
                 if (
                   b.payload?.slot &&
@@ -1457,7 +1489,9 @@ function Cases({
                   )
                 )
                   return notify("A draft for this field already exists. Edit that draft instead.");
-                const nextOrder = Math.max(-1, ...blocks.map((item) => item.display_order)) + 1;
+                const nextOrder = nextBlockOrder(
+                  blocks.map((item) => ({ display_order: Number(item.display_order) })),
+                );
                 const { updated_at: _oldUpdate, ...copy } = b;
                 setBlocks((current) => [
                   ...current,
@@ -1479,6 +1513,7 @@ function Cases({
             className="text-sm underline disabled:opacity-50"
             disabled={
               busy ||
+              loadState !== "ready" ||
               !isSaved ||
               saved
                 .filter((item) => item.payload?.sectionId === b.payload?.sectionId)
@@ -1490,7 +1525,7 @@ function Cases({
           </button>
           <button
             className="text-sm text-red-700 underline"
-            disabled={busy}
+            disabled={busy || loadState !== "ready"}
             onClick={() => setPendingDelete(b.id)}
           >
             Remove
@@ -1500,7 +1535,11 @@ function Cases({
           <div role="alert" className="mt-3 rounded bg-red-50 p-3 text-sm text-red-900">
             Delete this {b.status} block? This does not delete its media files.
             <div className="mt-2 flex gap-2">
-              <Btn disabled={busy} className="bg-red-700" onClick={() => void remove(b.id)}>
+              <Btn
+                disabled={busy || loadState !== "ready"}
+                className="bg-red-700"
+                onClick={() => void remove(b.id)}
+              >
                 Confirm delete
               </Btn>
               <Btn className="bg-slate-500" onClick={() => setPendingDelete(null)}>
@@ -1517,21 +1556,49 @@ function Cases({
       <div className="flex justify-between">
         <h2 className="text-2xl font-semibold">Case Studies</h2>
       </div>
+      {projectsMessage && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {projectsMessage}
+        </p>
+      )}
+      {loadState === "loading" && (
+        <p role="status" className="mt-3 text-sm text-slate-600">
+          Loading existing blocks…
+        </p>
+      )}
+      {loadMessage && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {loadMessage}
+        </p>
+      )}
+      {loadState === "error" && project && (
+        <Btn className="mt-3" onClick={() => void load(project)}>
+          Retry loading blocks
+        </Btn>
+      )}
       <select
         className="mt-5 rounded border p-2"
         value={project}
         onChange={(e) => {
           if (isDirty && !window.confirm("Discard unsaved case-study changes?")) return;
+          loadRequest.current += 1;
           setBlocks([]);
           setSaved([]);
+          setLoadState("loading");
           setProject(e.target.value);
         }}
       >
-        {projects.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
+        {projects.length ? (
+          projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))
+        ) : project ? (
+          <option value={project}>
+            {approvedProjects.find((item) => item.id === project)?.name ?? project}
           </option>
-        ))}
+        ) : null}
       </select>
       <div className="mt-5 rounded-xl bg-white p-4 shadow">
         <p className="font-medium">Add content to an existing section</p>
@@ -1567,7 +1634,7 @@ function Cases({
               ))}
           </select>
         </div>
-        <Btn className="mt-3" disabled={!project || busy} onClick={add}>
+        <Btn className="mt-3" disabled={!project || busy || loadState !== "ready"} onClick={add}>
           Add draft block
         </Btn>
         <p className="mt-2 text-xs text-slate-600">
