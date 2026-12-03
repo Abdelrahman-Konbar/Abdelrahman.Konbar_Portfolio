@@ -17,6 +17,12 @@ import type { Project } from "./data/projects";
 
 // Keep the private application out of the public portfolio bundle.
 const Admin = lazy(() => import("./pages/Admin").then((module) => ({ default: module.Admin })));
+const AdminVisual = lazy(() =>
+  import("./pages/AdminVisual").then((module) => ({ default: module.AdminVisual })),
+);
+const VisualPreview = lazy(() =>
+  import("./pages/VisualPreview").then((module) => ({ default: module.VisualPreview })),
+);
 
 function NotFound() {
   return (
@@ -51,6 +57,32 @@ function resolve(path: string, getProjectBySlug: (slug: string) => Project | und
           }
         >
           <Admin />
+        </Suspense>
+      ),
+      admin: true,
+    };
+  if (route.kind === "adminV2")
+    return {
+      key: "admin-v2",
+      node: (
+        <Suspense
+          fallback={
+            <div role="status" className="p-8">
+              Loading Visual CMS…
+            </div>
+          }
+        >
+          <AdminVisual />
+        </Suspense>
+      ),
+      admin: true,
+    };
+  if (route.kind === "adminV2Preview")
+    return {
+      key: "admin-v2-preview",
+      node: (
+        <Suspense fallback={<div role="status">Loading private preview…</div>}>
+          <VisualPreview />
         </Suspense>
       ),
       admin: true,

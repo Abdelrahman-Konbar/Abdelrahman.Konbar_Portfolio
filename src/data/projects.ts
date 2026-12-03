@@ -27,6 +27,8 @@ export type Decision = {
  * Shape is CMS-ready: map these fields 1:1 to collection fields later.
  */
 export type CaseStudy = {
+  /** Internal renderer hint for the versioned visual template; never a content field. */
+  visualTemplate?: boolean;
   statusLabel?: string;
   noticeText?: string;
   showNotice?: boolean;

@@ -1,0 +1,17 @@
+.visual-cms-canvas [data-cms-field] {
+  cursor: text;
+  border-radius: 0.2rem;
+  outline: 1px solid transparent;
+  outline-offset: 0.2rem;
+}
+.visual-cms-canvas [data-cms-field]:hover {
+  outline-color: currentColor;
+}
+.visual-cms-canvas [data-cms-field]:focus,
+.visual-cms-canvas [data-cms-selected="true"] {
+  outline: 2px solid #8b5cf6;
+}
+.visual-cms-canvas [data-cms-field]:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.55;
+}

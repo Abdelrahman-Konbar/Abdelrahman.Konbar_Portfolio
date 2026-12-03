@@ -1,5 +1,11 @@
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type HTMLMotionProps,
+} from "motion/react";
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { ArchitecturalField, ClinicalField, OperationalField } from "../components/Atmospheres";
 import { CompareSlider } from "../components/CompareSlider";
 import { CaseStudyBlocks } from "../components/CaseStudyBlocks";
@@ -47,6 +53,52 @@ const sections = [
   { id: "outcomes", title: "Outcomes & learnings" },
 ];
 
+export type CaseStudyVisualEditor = {
+  selected: string | null;
+  select: (field: string) => void;
+  changeText: (field: string, value: string) => void;
+};
+
+function editableProps(
+  editor: CaseStudyVisualEditor | undefined,
+  field: string,
+  placeholder = "Click to edit",
+): HTMLAttributes<HTMLElement> {
+  if (!editor) return {};
+  return {
+    contentEditable: true,
+    suppressContentEditableWarning: true,
+    role: "textbox",
+    tabIndex: 0,
+    "aria-label": `Edit ${field}`,
+    "data-cms-field": field,
+    "data-placeholder": placeholder,
+    "data-cms-selected": editor.selected === field ? "true" : "false",
+    onClick: (event) => {
+      event.stopPropagation();
+      editor.select(field);
+    },
+    onInput: (event) => editor.changeText(field, event.currentTarget.textContent ?? ""),
+  } as HTMLAttributes<HTMLElement>;
+}
+
+function EditImage({ editor, field }: { editor?: CaseStudyVisualEditor; field: string }) {
+  if (!editor) return null;
+  return (
+    <button
+      type="button"
+      aria-label={`Edit ${field} image`}
+      onClick={(event) => {
+        event.stopPropagation();
+        editor.select(field);
+      }}
+      className="absolute right-3 top-3 z-20 rounded-full bg-obsidian px-3 py-2 text-xs font-medium text-canvas shadow-lg focus-visible:outline-2 focus-visible:outline-iris"
+    >
+      Edit image
+    </button>
+  );
+}
+
 /** Elegant placeholder for content not yet written — never filled with invented facts. */
 function Pending({ children, tone = "light" }: { children: ReactNode; tone?: "light" | "dark" }) {
   return (
@@ -69,11 +121,21 @@ function Text({
   value,
   fallback,
   tone,
+  editor,
+  field,
 }: {
   value?: string;
   fallback: string;
   tone?: "light" | "dark";
+  editor?: CaseStudyVisualEditor;
+  field?: string;
 }) {
+  if (editor && field)
+    return (
+      <p className="text-lg leading-relaxed" {...editableProps(editor, field)}>
+        {value ?? ""}
+      </p>
+    );
   return value ? (
     <p className="text-lg leading-relaxed">{value}</p>
   ) : (
@@ -142,7 +204,13 @@ function useActiveSection() {
   return active;
 }
 
-export function CaseStudy({ project }: { project: Project }) {
+export function CaseStudy({
+  project,
+  visualEditor,
+}: {
+  project: Project;
+  visualEditor?: CaseStudyVisualEditor;
+}) {
   const profile = usePublicContent().getSiteSettings();
   const t = heroTheme[project.atmosphere];
   const cs = project.caseStudy;
@@ -167,8 +235,9 @@ export function CaseStudy({ project }: { project: Project }) {
         : "light";
 
   useEffect(() => {
+    if (visualEditor) return;
     document.title = `${project.name} — Case study · ${profile.name}`;
-  }, [project]);
+  }, [project, profile.name, visualEditor]);
 
   return (
     <article>
@@ -188,17 +257,44 @@ export function CaseStudy({ project }: { project: Project }) {
             All work
           </Link>
           <div className={`mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 ${t.muted}`}>
-            <MonoLabel>Case study {project.index}</MonoLabel>
-            <MonoLabel>{project.category}</MonoLabel>
+            <MonoLabel>
+              {visualEditor ? (
+                <>
+                  Case study{" "}
+                  <span {...editableProps(visualEditor, "project.index")}>{project.index}</span>
+                </>
+              ) : (
+                `Case study ${project.index}`
+              )}
+            </MonoLabel>
+            <MonoLabel>
+              {visualEditor ? (
+                <span {...editableProps(visualEditor, "project.category")}>{project.category}</span>
+              ) : (
+                project.category
+              )}
+            </MonoLabel>
           </div>
-          <h1 className="mt-6 font-display text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em]">
-            <LineReveal inView={false} delay={0.15} lines={[project.name]} />
+          <h1
+            className="mt-6 font-display text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em]"
+            {...editableProps(visualEditor, "project.name", "Project title")}
+          >
+            {visualEditor ? (
+              project.name
+            ) : (
+              <LineReveal inView={false} delay={0.15} lines={[project.name]} />
+            )}
           </h1>
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE, delay: 0.45 }}
             className="mt-8 max-w-3xl font-display text-[clamp(1.5rem,2.8vw,2.4rem)] font-medium leading-[1.12] tracking-[-0.02em]"
+            {...(editableProps(
+              visualEditor,
+              "project.tagline",
+              "Project subtitle",
+            ) as HTMLMotionProps<"p">)}
           >
             {project.tagline}
           </motion.p>
@@ -210,16 +306,22 @@ export function CaseStudy({ project }: { project: Project }) {
             className={`mt-14 grid grid-cols-2 gap-6 border-t pt-6 md:grid-cols-4 ${t.rule}`}
           >
             {[
-              ["Product", project.kind],
-              ["Domain", project.category],
-              ["Contribution", project.contribution.join(", ")],
-              ["Status", cs.statusLabel || "Case study in progress"],
-            ].map(([k, v]) => (
+              ["Product", project.kind, "project.kind"],
+              ["Domain", project.category, "project.category"],
+              ["Contribution", project.contribution.join(", "), "project.contribution"],
+              [
+                "Status",
+                visualEditor ? (cs.statusLabel ?? "") : cs.statusLabel || "Case study in progress",
+                "caseStudy.statusLabel",
+              ],
+            ].map(([k, v, field]) => (
               <div key={k}>
                 <dt className={t.muted}>
                   <MonoLabel>{k}</MonoLabel>
                 </dt>
-                <dd className="mt-2 text-[15px]">{v}</dd>
+                <dd className="mt-2 text-[15px]" {...editableProps(visualEditor, field)}>
+                  {v}
+                </dd>
               </div>
             ))}
           </motion.dl>
@@ -238,6 +340,7 @@ export function CaseStudy({ project }: { project: Project }) {
               ratio="21 / 9"
               className="rounded-3xl"
             />
+            <EditImage editor={visualEditor} field="media.cover" />
           </motion.div>
         </div>
       </header>
@@ -248,11 +351,17 @@ export function CaseStudy({ project }: { project: Project }) {
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[14px] sm:px-8 lg:px-12">
             <MonoLabel>{cs.statusLabel || "Work in progress"}</MonoLabel>
             <span>
-              {cs.noticeText || (
-                <>
-                  This case study is being written. The structure below shows what it will cover —
-                  no content here is invented.
-                </>
+              {visualEditor ? (
+                <span {...editableProps(visualEditor, "caseStudy.noticeText")}>
+                  {cs.noticeText ?? ""}
+                </span>
+              ) : (
+                cs.noticeText || (
+                  <>
+                    This case study is being written. The structure below shows what it will cover —
+                    no content here is invented.
+                  </>
+                )
               )}
             </span>
           </div>
@@ -300,9 +409,17 @@ export function CaseStudy({ project }: { project: Project }) {
               <div className="grid gap-10 md:grid-cols-5">
                 <div className="md:col-span-3">
                   {cs.summary ? (
-                    <p className="font-display text-[clamp(1.4rem,2.2vw,1.9rem)] font-medium leading-[1.25] tracking-[-0.015em]">
+                    <p
+                      className="font-display text-[clamp(1.4rem,2.2vw,1.9rem)] font-medium leading-[1.25] tracking-[-0.015em]"
+                      {...editableProps(visualEditor, "caseStudy.summary")}
+                    >
                       {cs.summary}
                     </p>
+                  ) : visualEditor ? (
+                    <p
+                      className="min-h-12 font-display text-[clamp(1.4rem,2.2vw,1.9rem)] font-medium leading-[1.25] tracking-[-0.015em]"
+                      {...editableProps(visualEditor, "caseStudy.summary", "Executive summary")}
+                    />
                   ) : (
                     <>
                       <p className="font-display text-[clamp(1.4rem,2.2vw,1.9rem)] font-medium leading-[1.25] tracking-[-0.015em]">
@@ -320,8 +437,12 @@ export function CaseStudy({ project }: { project: Project }) {
                 <div className="md:col-span-2">
                   <MonoLabel className="text-ink/50">Problem space</MonoLabel>
                   <ul className="mt-4 divide-y divide-ink/10 border-y border-ink/10">
-                    {project.focus.map((f) => (
-                      <li key={f} className="py-3 text-[15px]">
+                    {project.focus.map((f, index) => (
+                      <li
+                        key={`${index}-${f}`}
+                        className="py-3 text-[15px]"
+                        {...editableProps(visualEditor, `project.focus.${index}`)}
+                      >
                         {f}
                       </li>
                     ))}
@@ -343,17 +464,24 @@ export function CaseStudy({ project }: { project: Project }) {
                     "Business problem",
                     cs.businessProblem,
                     "What the organisation needed, and why the existing approach fell short.",
+                    "caseStudy.businessProblem",
                   ],
                   [
                     "User problem",
                     cs.userProblem,
                     "What people using the product struggled with in their day-to-day work.",
+                    "caseStudy.userProblem",
                   ],
-                ].map(([label, value, fallback]) => (
+                ].map(([label, value, fallback, field]) => (
                   <div key={label} className="bg-canvas p-8">
                     <MonoLabel className="text-ink/50">{label}</MonoLabel>
                     <div className="mt-5">
-                      <Text value={value} fallback={fallback!} />
+                      <Text
+                        value={value}
+                        fallback={fallback!}
+                        editor={visualEditor}
+                        field={field}
+                      />
                     </div>
                   </div>
                 ))}
@@ -371,10 +499,11 @@ export function CaseStudy({ project }: { project: Project }) {
                 <div className="md:col-span-2">
                   <MonoLabel className="text-ink/50">Contribution</MonoLabel>
                   <ul className="mt-4 flex flex-wrap gap-2">
-                    {project.contribution.map((c) => (
+                    {project.contribution.map((c, index) => (
                       <li
-                        key={c}
+                        key={`${index}-${c}`}
                         className="rounded-full bg-ink px-3.5 py-1.5 text-[14px] text-canvas"
+                        {...editableProps(visualEditor, `project.contribution.${index}`)}
                       >
                         {c}
                       </li>
@@ -384,10 +513,23 @@ export function CaseStudy({ project }: { project: Project }) {
                 <div className="md:col-span-3">
                   {cs.responsibilities?.length ? (
                     <ul className="space-y-3 text-lg">
-                      {cs.responsibilities.map((r) => (
-                        <li key={r}>{r}</li>
+                      {cs.responsibilities.map((r, index) => (
+                        <li
+                          key={`${index}-${r}`}
+                          {...editableProps(visualEditor, `caseStudy.responsibilities.${index}`)}
+                        >
+                          {r}
+                        </li>
                       ))}
                     </ul>
+                  ) : visualEditor ? (
+                    <button
+                      type="button"
+                      onClick={() => visualEditor.select("caseStudy.responsibilities")}
+                      className="rounded border border-dashed border-ink/20 p-4 text-left text-ink/55"
+                    >
+                      Add responsibilities
+                    </button>
                   ) : (
                     <Pending>
                       Specific responsibilities, team composition, collaborators, and the scope of
@@ -408,6 +550,8 @@ export function CaseStudy({ project }: { project: Project }) {
               <Text
                 value={cs.research}
                 fallback="Research methods and findings — included only if research was actually conducted for this project. Otherwise this section is removed."
+                editor={visualEditor}
+                field="caseStudy.research"
               />
             </Block>
           </div>
@@ -431,13 +575,45 @@ export function CaseStudy({ project }: { project: Project }) {
                     value={cs.strategy}
                     tone="dark"
                     fallback="The product strategy and the principles that guided design decisions."
+                    editor={visualEditor}
+                    field="caseStudy.strategy"
                   />
                 </div>
-                {(cs.decisions?.length ? cs.decisions : [sampleDecision]).map((d, i) => (
+                {visualEditor && (
+                  <button
+                    type="button"
+                    className="mb-4 rounded-full border border-canvas/30 px-3 py-2 text-sm text-canvas"
+                    onClick={() => visualEditor.select("caseStudy.decisions")}
+                  >
+                    Edit Decision Explorer
+                  </button>
+                )}
+                {(cs.decisions?.length
+                  ? cs.decisions
+                  : visualEditor
+                    ? [
+                        {
+                          id: "visual-empty-decision",
+                          challenge: "",
+                          context: "",
+                          alternatives: [{ label: "", note: "" }],
+                          constraints: [],
+                          chosenIndex: 0,
+                          rationale: "",
+                          result: "",
+                        },
+                      ]
+                    : cs.visualTemplate
+                      ? []
+                      : [sampleDecision]
+                ).map((d, i) => (
                   <div key={d.id} className={i > 0 ? "mt-8" : ""}>
                     <DecisionExplorer decision={d} instanceId={`${project.id}-${d.id}`} />
                   </div>
                 ))}
+                {cs.visualTemplate && !visualEditor && !cs.decisions?.length && (
+                  <Pending tone="dark">Decision content has not been added.</Pending>
+                )}
               </Block>
             </div>
           </div>
@@ -453,22 +629,36 @@ export function CaseStudy({ project }: { project: Project }) {
               extraBlocks={cs.sectionBlocks?.architecture}
               kicker="Structure"
             >
-              <MediaPlaceholder
-                src={architectureUrl}
-                alt={cs.architectureDiagram?.alt}
-                label="IA / workflow diagram"
-                tone="light"
-                ratio="21 / 9"
-                className="rounded-2xl"
-                note="Diagram to be added"
-              />
-              {cs.architectureDiagramDescription && (
-                <p className="mt-3 text-sm text-ink/60">{cs.architectureDiagramDescription}</p>
+              <div className="relative">
+                <MediaPlaceholder
+                  src={architectureUrl}
+                  alt={cs.architectureDiagram?.alt}
+                  label="IA / workflow diagram"
+                  tone="light"
+                  ratio="21 / 9"
+                  className="rounded-2xl"
+                  note="Diagram to be added"
+                />
+                <EditImage editor={visualEditor} field="caseStudy.architectureDiagram" />
+              </div>
+              {(cs.architectureDiagramDescription || visualEditor) && (
+                <p
+                  className="mt-3 text-sm text-ink/60"
+                  {...editableProps(
+                    visualEditor,
+                    "caseStudy.architectureDiagramDescription",
+                    "Diagram description",
+                  )}
+                >
+                  {cs.architectureDiagramDescription}
+                </p>
               )}
               <div className="mt-8 max-w-2xl">
                 <Text
                   value={cs.architecture}
                   fallback="How roles, objects, and workflows were structured — and why that structure was chosen."
+                  editor={visualEditor}
+                  field="caseStudy.architecture"
                 />
               </div>
             </Block>
@@ -480,18 +670,23 @@ export function CaseStudy({ project }: { project: Project }) {
               extraBlocks={cs.sectionBlocks?.exploration}
               kicker="Drag to compare"
             >
-              <CompareSlider
-                before={beforeUrl}
-                after={afterUrl}
-                beforeAlt={cs.comparison?.before?.alt}
-                afterAlt={cs.comparison?.after?.alt}
-                beforeLabel={cs.comparison?.beforeLabel}
-                afterLabel={cs.comparison?.afterLabel}
-              />
+              <div className="relative">
+                <CompareSlider
+                  before={beforeUrl}
+                  after={afterUrl}
+                  beforeAlt={cs.comparison?.before?.alt}
+                  afterAlt={cs.comparison?.after?.alt}
+                  beforeLabel={cs.comparison?.beforeLabel}
+                  afterLabel={cs.comparison?.afterLabel}
+                />
+                <EditImage editor={visualEditor} field="caseStudy.comparison" />
+              </div>
               <div className="mt-8 max-w-2xl">
                 <Text
                   value={cs.exploration}
                   fallback="Directions explored, what was learned from each iteration, and what changed as a result."
+                  editor={visualEditor}
+                  field="caseStudy.exploration"
                 />
               </div>
             </Block>
@@ -519,13 +714,22 @@ export function CaseStudy({ project }: { project: Project }) {
                   The product
                 </h2>
               </div>
-              <p className="max-w-sm text-[15px] text-steel">
-                {cs.productDescription ||
-                  "High-fidelity screens will be placed here once final assets are prepared."}
+              <p
+                className="max-w-sm text-[15px] text-steel"
+                {...editableProps(
+                  visualEditor,
+                  "caseStudy.productDescription",
+                  "Product description",
+                )}
+              >
+                {visualEditor
+                  ? (cs.productDescription ?? "")
+                  : cs.productDescription ||
+                    "High-fidelity screens will be placed here once final assets are prepared."}
               </p>
             </div>
             <div className="mt-12 grid gap-4 md:grid-cols-6">
-              <Reveal className="md:col-span-4 md:row-span-2">
+              <Reveal className="relative md:col-span-4 md:row-span-2">
                 <MediaPlaceholder
                   src={project.media.gallery?.[0]?.url}
                   alt={project.media.gallery?.[0]?.alt}
@@ -533,8 +737,9 @@ export function CaseStudy({ project }: { project: Project }) {
                   ratio="4 / 3"
                   className="h-full rounded-2xl"
                 />
+                <EditImage editor={visualEditor} field="media.gallery.0" />
               </Reveal>
-              <Reveal className="md:col-span-2" delay={0.08}>
+              <Reveal className="relative md:col-span-2" delay={0.08}>
                 <MediaPlaceholder
                   src={project.media.gallery?.[1]?.url}
                   alt={project.media.gallery?.[1]?.alt}
@@ -542,8 +747,9 @@ export function CaseStudy({ project }: { project: Project }) {
                   ratio="4 / 3"
                   className="rounded-2xl"
                 />
+                <EditImage editor={visualEditor} field="media.gallery.1" />
               </Reveal>
-              <Reveal className="md:col-span-2" delay={0.14}>
+              <Reveal className="relative md:col-span-2" delay={0.14}>
                 <MediaPlaceholder
                   src={project.media.gallery?.[2]?.url}
                   alt={project.media.gallery?.[2]?.alt}
@@ -551,8 +757,9 @@ export function CaseStudy({ project }: { project: Project }) {
                   ratio="4 / 3"
                   className="rounded-2xl"
                 />
+                <EditImage editor={visualEditor} field="media.gallery.2" />
               </Reveal>
-              <Reveal className="md:col-span-6" delay={0.1}>
+              <Reveal className="relative md:col-span-6" delay={0.1}>
                 <MediaPlaceholder
                   src={project.media.gallery?.[3]?.url}
                   alt={project.media.gallery?.[3]?.alt}
@@ -560,6 +767,7 @@ export function CaseStudy({ project }: { project: Project }) {
                   ratio="21 / 8"
                   className="rounded-2xl"
                 />
+                <EditImage editor={visualEditor} field="media.gallery.3" />
               </Reveal>
             </div>
             <CaseStudyBlocks blocks={cs.sectionBlocks?.product} inline />
@@ -583,23 +791,30 @@ export function CaseStudy({ project }: { project: Project }) {
                     ["Components", componentsUrl, cs.systemMedia?.components?.alt],
                     ["Interaction states", interactionsUrl, cs.systemMedia?.interactions?.alt],
                   ] as const
-                ).map(([l, src, alt]) => (
-                  <MediaPlaceholder
-                    key={l}
-                    src={src}
-                    alt={alt}
-                    label={l}
-                    tone="light"
-                    ratio="1 / 1"
-                    note="To be added"
-                    className="rounded-2xl"
-                  />
+                ).map(([l, src, alt], index) => (
+                  <div key={l} className="relative">
+                    <MediaPlaceholder
+                      src={src}
+                      alt={alt}
+                      label={l}
+                      tone="light"
+                      ratio="1 / 1"
+                      note="To be added"
+                      className="rounded-2xl"
+                    />
+                    <EditImage
+                      editor={visualEditor}
+                      field={`caseStudy.systemMedia.${["tokens", "components", "interactions"][index]}`}
+                    />
+                  </div>
                 ))}
               </div>
               <div className="mt-8 max-w-2xl">
                 <Text
                   value={cs.designSystem}
                   fallback="The component system, tokens, and interaction details that keep the product consistent."
+                  editor={visualEditor}
+                  field="caseStudy.designSystem"
                 />
               </div>
             </Block>
@@ -616,6 +831,8 @@ export function CaseStudy({ project }: { project: Project }) {
                   <Text
                     value={cs.engineering}
                     fallback="How the design was implemented, the technical decisions involved, and how design and code stayed aligned."
+                    editor={visualEditor}
+                    field="caseStudy.engineering"
                   />
                 </div>
                 <div className="md:col-span-3">
@@ -626,14 +843,17 @@ export function CaseStudy({ project }: { project: Project }) {
                       ))}
                       <MonoLabel className="ml-3 text-steel/70">implementation</MonoLabel>
                     </div>
-                    <MediaPlaceholder
-                      src={engineeringUrl}
-                      alt={cs.engineeringMedia?.alt}
-                      label="Code / implementation detail"
-                      ratio="16 / 9"
-                      note="To be added"
-                      className="border-0"
-                    />
+                    <div className="relative">
+                      <MediaPlaceholder
+                        src={engineeringUrl}
+                        alt={cs.engineeringMedia?.alt}
+                        label="Code / implementation detail"
+                        ratio="16 / 9"
+                        note="To be added"
+                        className="border-0"
+                      />
+                      <EditImage editor={visualEditor} field="caseStudy.engineeringMedia" />
+                    </div>
                   </div>
                   {cs.engineeringMediaCaption && (
                     <p className="mt-3 text-sm text-ink/60">{cs.engineeringMediaCaption}</p>
@@ -651,12 +871,24 @@ export function CaseStudy({ project }: { project: Project }) {
             >
               {cs.outcomes?.length ? (
                 <ul className="grid gap-4 md:grid-cols-2">
-                  {cs.outcomes.map((o) => (
-                    <li key={o} className="rounded-2xl border border-ink/10 p-6 text-lg">
+                  {cs.outcomes.map((o, index) => (
+                    <li
+                      key={`${index}-${o}`}
+                      className="rounded-2xl border border-ink/10 p-6 text-lg"
+                      {...editableProps(visualEditor, `caseStudy.outcomes.${index}`)}
+                    >
                       {o}
                     </li>
                   ))}
                 </ul>
+              ) : visualEditor ? (
+                <button
+                  type="button"
+                  onClick={() => visualEditor.select("caseStudy.outcomes")}
+                  className="rounded border border-dashed border-ink/20 p-4 text-left text-ink/55"
+                >
+                  Add verified outcomes
+                </button>
               ) : (
                 <Pending>
                   Only verified outcomes will appear here. If results weren’t measured, this section
@@ -667,6 +899,8 @@ export function CaseStudy({ project }: { project: Project }) {
                 <Text
                   value={cs.learnings}
                   fallback="What this project taught me, and what I’d approach differently next time."
+                  editor={visualEditor}
+                  field="caseStudy.learnings"
                 />
               </div>
             </Block>

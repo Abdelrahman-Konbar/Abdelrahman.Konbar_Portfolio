@@ -11,6 +11,7 @@ import {
 } from "./supabaseMapping";
 import type { ContentRepository } from "./repository";
 import type { CaseStudyBlock, MediaAsset } from "./types";
+import { isVisualSnapshot, projectFromVisualSnapshot } from "./visualCaseStudy";
 
 export type RemoteContentResult<T> =
   | { state: "notConfigured" }
@@ -100,7 +101,49 @@ async function mapProject(client: SupabaseClient, row: RecordRow) {
     projectMedia(client, String(row.id)),
     projectBlocks(client, String(row.id)),
   ]);
-  return mapPublishedProject(row, media, blocks);
+  const base = mapPublishedProject(row, media, blocks);
+  if (!base) return base;
+  const { data: pointer, error: pointerError } = await client
+    .from("case_study_publications")
+    .select("version_id")
+    .eq("project_id", base.id)
+    .maybeSingle();
+  // An unapplied migration leaves the existing public portfolio authoritative.
+  if (pointerError?.code === "42P01" || pointerError?.code === "PGRST205") return base;
+  if (pointerError) throw pointerError;
+  if (!pointer) return base;
+  const { data: version, error: versionError } = await client
+    .from("case_study_versions")
+    .select("snapshot")
+    .eq("id", pointer.version_id)
+    .eq("status", "published")
+    .maybeSingle();
+  if (versionError) throw versionError;
+  if (!isVisualSnapshot(version?.snapshot) || version.snapshot.projectId !== base.id)
+    throw new Error(`Published visual case study for ${base.id} is invalid.`);
+  const project = projectFromVisualSnapshot(base, version.snapshot);
+  const resolve = async (asset?: MediaAsset) => {
+    if (!asset) return undefined;
+    if (!asset.id) return { ...asset, url: "" };
+    const { data, error } = await client.functions.invoke("media-url", {
+      body: { mediaId: asset.id },
+    });
+    return { ...asset, url: !error && typeof data?.url === "string" ? data.url : "" };
+  };
+  const [cover, ...gallery] = await Promise.all([
+    resolve(project.media.cover),
+    ...(project.media.gallery ?? []).map((asset) => resolve(asset)),
+  ]);
+  return {
+    ...project,
+    media: {
+      cover,
+      // Retain empty slots: compressing this array changes the approved Bento composition.
+      gallery: gallery.map(
+        (asset) => asset ?? ({ id: "", type: "image", url: "", alt: "" } satisfies MediaAsset),
+      ),
+    },
+  };
 }
 
 export function createSupabaseContentRepository(client: SupabaseClient): RemoteContentRepository {
