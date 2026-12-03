@@ -17,6 +17,7 @@ import { useSignedMediaUrl } from "../content/useSignedMediaUrl";
 import type { CaseStudyBlock } from "../content/types";
 import { nextProject, sampleDecision, type Project } from "../data/projects";
 import { Link } from "../lib/router";
+import { FormattedText } from "../components/FormattedText";
 
 const heroTheme = {
   architectural: {
@@ -132,12 +133,12 @@ function Text({
 }) {
   if (editor && field)
     return (
-      <p className="text-lg leading-relaxed" {...editableProps(editor, field)}>
+      <p className="whitespace-pre-wrap text-lg leading-relaxed" {...editableProps(editor, field)}>
         {value ?? ""}
       </p>
     );
   return value ? (
-    <p className="text-lg leading-relaxed">{value}</p>
+    <FormattedText value={value} className="text-lg leading-relaxed" />
   ) : (
     <Pending tone={tone}>{fallback}</Pending>
   );
@@ -413,7 +414,7 @@ export function CaseStudy({
                       className="font-display text-[clamp(1.4rem,2.2vw,1.9rem)] font-medium leading-[1.25] tracking-[-0.015em]"
                       {...editableProps(visualEditor, "caseStudy.summary")}
                     >
-                      {cs.summary}
+                      <FormattedText value={cs.summary} as="span" />
                     </p>
                   ) : visualEditor ? (
                     <p
@@ -650,7 +651,7 @@ export function CaseStudy({
                     "Diagram description",
                   )}
                 >
-                  {cs.architectureDiagramDescription}
+                  <FormattedText value={cs.architectureDiagramDescription} as="span" />
                 </p>
               )}
               <div className="mt-8 max-w-2xl">
@@ -722,10 +723,12 @@ export function CaseStudy({
                   "Product description",
                 )}
               >
-                {visualEditor
-                  ? (cs.productDescription ?? "")
-                  : cs.productDescription ||
-                    "High-fidelity screens will be placed here once final assets are prepared."}
+                {visualEditor ? (
+                  <FormattedText value={cs.productDescription ?? ""} as="span" />
+                ) : (
+                  cs.productDescription ||
+                  "High-fidelity screens will be placed here once final assets are prepared."
+                )}
               </p>
             </div>
             <div className="mt-12 grid gap-4 md:grid-cols-6">

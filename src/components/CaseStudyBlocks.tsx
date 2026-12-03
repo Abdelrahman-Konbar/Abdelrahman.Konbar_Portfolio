@@ -1,6 +1,7 @@
 import type { CaseStudyBlock, MediaAsset } from "../content/types";
 import { useSignedMediaUrl } from "../content/useSignedMediaUrl";
 import { MediaPlaceholder } from "./MediaPlaceholder";
+import { FormattedText } from "./FormattedText";
 
 function SignedMedia({ media, label }: { media: MediaAsset; label: string }) {
   const url = useSignedMediaUrl(media.id);
@@ -41,18 +42,20 @@ export function CaseStudyBlocks({
             if (block.type === "heading")
               return block.level === 3 ? (
                 <h3 key={block.id} className="font-display text-3xl font-medium tracking-[-0.03em]">
-                  {block.text}
+                  <FormattedText value={block.text} as="span" />
                 </h3>
               ) : (
                 <h2 key={block.id} className="font-display text-5xl font-medium tracking-[-0.04em]">
-                  {block.text}
+                  <FormattedText value={block.text} as="span" />
                 </h2>
               );
             if (block.type === "richText")
               return (
-                <p key={block.id} className="max-w-3xl whitespace-pre-line text-lg leading-relaxed">
-                  {block.body}
-                </p>
+                <FormattedText
+                  key={block.id}
+                  value={block.body}
+                  className="max-w-3xl text-lg leading-relaxed"
+                />
               );
             if (block.type === "quote")
               return (
@@ -74,7 +77,7 @@ export function CaseStudyBlocks({
                   className="rounded-2xl border border-ink/10 bg-ink/[0.03] p-6"
                 >
                   <h3 className="font-display text-2xl">{block.title}</h3>
-                  <p className="mt-3 whitespace-pre-line leading-relaxed">{block.body}</p>
+                  <FormattedText value={block.body} className="mt-3 leading-relaxed" />
                 </aside>
               );
             if (block.type === "outcomes")
