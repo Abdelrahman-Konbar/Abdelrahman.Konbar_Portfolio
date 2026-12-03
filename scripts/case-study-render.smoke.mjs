@@ -14,7 +14,10 @@ try {
   const { CaseStudy } = await vite.ssrLoadModule("/src/pages/CaseStudy.tsx");
   const { RouterProvider } = await vite.ssrLoadModule("/src/lib/router.tsx");
   const { caseStudyFromBlocks } = await vite.ssrLoadModule("/src/content/caseStudySections.ts");
-  const { updateDecisionDraft } = await vite.ssrLoadModule("/src/pages/Admin.tsx");
+  const { updateDecisionDraft, passwordChangeError } =
+    await vite.ssrLoadModule("/src/pages/Admin.tsx");
+  assert.equal(passwordChangeError("Password updated"), "Password updated");
+  assert.match(passwordChangeError("AAL2 required: reauthentication needed"), /reauthentication/i);
   const firstAlternative = { label: "First", note: "First trade-off" };
   const secondAlternative = { label: "Second", note: "Second trade-off" };
   const initialDecision = updateDecisionDraft({}, "draft-decision", {

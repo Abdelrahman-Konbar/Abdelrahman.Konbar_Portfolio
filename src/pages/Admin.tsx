@@ -157,7 +157,10 @@ export function Admin() {
             <SiteForm kind="homepage" title="Website Content" notify={setNotice} />
           )}
           {tab === "profile" && (
-            <SiteForm kind="profile" title="Resume & Profile" notify={setNotice} />
+            <>
+              <SiteForm kind="profile" title="Resume & Profile" notify={setNotice} />
+              <ChangePassword notify={setNotice} />
+            </>
           )}
           {tab === "settings" && <SiteForm kind="seo" title="Site Settings" notify={setNotice} />}
           {tab === "projects" && <Projects notify={setNotice} />}{" "}
@@ -170,6 +173,121 @@ export function Admin() {
     </div>
   );
 }
+
+export function passwordChangeError(message: string): string {
+  const normalized = message.toLowerCase();
+  if (
+    normalized.includes("reauth") ||
+    normalized.includes("aal") ||
+    normalized.includes("recent authentication")
+  )
+    return "Supabase requires recent reauthentication before changing this password. Sign out, sign in again, then retry.";
+  return message;
+}
+
+function ChangePassword({ notify }: { notify: (value: string) => void }) {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+    setError("");
+    if (password.length < 8) {
+      setError("Use at least 8 characters for the new password.");
+      return;
+    }
+    if (password !== confirmation) {
+      setError("The password confirmation does not match.");
+      return;
+    }
+    if (!supabase) {
+      setError("Supabase is not configured.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) {
+        setError(passwordChangeError(updateError.message));
+        return;
+      }
+      setPassword("");
+      setConfirmation("");
+      notify("Password updated successfully.");
+    } catch (cause) {
+      setError(
+        passwordChangeError(
+          cause instanceof Error ? cause.message : "Unable to update the password.",
+        ),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="mt-6 rounded-xl bg-white p-5 shadow">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Change password</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Set a new password for the currently signed-in owner account. Your current password is
+            not required unless Supabase requests recent reauthentication.
+          </p>
+        </div>
+      </div>
+      <form className="mt-4 max-w-md space-y-3" onSubmit={submit} aria-busy={saving}>
+        <label htmlFor="admin-new-password" className="block text-sm font-medium">
+          New password
+          <Input
+            id="admin-new-password"
+            name="new-password"
+            type={visible ? "text" : "password"}
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        <label htmlFor="admin-confirm-password" className="block text-sm font-medium">
+          Confirm new password
+          <Input
+            id="admin-confirm-password"
+            name="confirm-password"
+            type={visible ? "text" : "password"}
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            checked={visible}
+            onChange={(event) => setVisible(event.target.checked)}
+          />
+          Show password
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <Btn type="submit" disabled={saving}>
+          {saving ? "Updating password?" : "Update password"}
+        </Btn>
+      </form>
+    </section>
+  );
+}
+
 function Gate({ title, body, logout }: { title: string; body: string; logout?: boolean }) {
   return (
     <div className="grid min-h-screen place-items-center bg-slate-100 p-5">
