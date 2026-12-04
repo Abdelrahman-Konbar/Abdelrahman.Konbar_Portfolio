@@ -98,9 +98,23 @@ export const masarCustomContent = {
   productEvidenceNote:
     "Authentic MASAR interface screenshots from a functional demonstration environment with synthetic business records. Select a screen to inspect its full original image.",
   evidenceIntro:
-    "Technical tests verify specific workflow paths. Human usability outcomes remain an open research question.",
+    "This evidence combines an owner-reported account of participant feedback with a separate technical pilot. The sources and limits are kept distinct.",
   evidenceLimit:
-    "The product research record explicitly states that no human study results were collected. These automated pilot paths do not establish usability, adoption, or commercial impact.",
+    "The participant account is retrospective and owner-reported; no participant-level records or verbatim quotations are presented here. The older task counts and SEQ figures overlap with simulation materials, so they are not attributed to human participants. Technical checks and simulated behavior are separate evidence, not substitutes for a measured human outcome.",
+  humanFeedback: {
+    attribution:
+      "The project owner reported that 15 real participants took part in an evaluation. This account was recorded in a ChatGPT interview on November 30, 2026. It is owner-reported, not independently audited.",
+    background:
+      "Approximately 11 of the 15 participants had prior experience with ERP, business, or construction/project-management systems. Experience varied, with construction-related systems the predominant background.",
+    observations:
+      "The owner reported that participants described MASAR as organized, clear, visually comfortable, and not unnecessarily cluttered. Feedback also indicated that its structure was better organized than older systems participants had used, and understandable to people with limited prior experience.",
+    interpretation:
+      "Taken together, these observations suggest that participants could orient themselves within the information hierarchy without the interface feeling crowded. This is a qualitative interpretation of reported feedback, not a measured usability effect or a causal finding.",
+    designImplications:
+      "The feedback is consistent with MASAR's connected-record approach: keep a request visible through approval and procurement handoffs, show decision-relevant supplier information together, and make role-specific responsibilities legible. It supports these choices as a design rationale; it does not prove that any single feature caused the reported impressions.",
+    limitations:
+      "This is a retrospective summary supplied by the project owner. Participant-level notes, transcripts, task records, and verbatim quotations are not included. Earlier task-attempt, completion, and SEQ figures overlap with simulation materials and cannot currently be attributed to this participant evaluation.",
+  },
   engineeringIntro:
     "The navigation fix works only when retrieval, context and permissions work together.",
   metrics: [
@@ -117,9 +131,9 @@ export const masarCustomContent = {
     },
     {
       value: "—",
-      label: "Human outcomes",
+      label: "Post-fix human outcome",
       detail:
-        "No participant-level task results or SEQ ratings have been collected in the product research record.",
+        "The approval-navigation change was technically checked; no post-fix participant study or human success rate is reported.",
     },
   ],
   engineering:
@@ -181,7 +195,8 @@ type Editable<T> = T extends string
       ? { [K in keyof T]: Editable<T[K]> }
       : T;
 
-export type MasarCustomContent = Editable<typeof masarCustomContent> & {
+export type MasarCustomContent = Omit<Editable<typeof masarCustomContent>, "humanFeedback"> & {
+  humanFeedback?: Editable<typeof masarCustomContent.humanFeedback>;
   mediaAssignments?: { cover?: boolean; gallery?: boolean[]; before?: boolean; after?: boolean };
 };
 export const editableMasarCustomContent: MasarCustomContent = structuredClone(

@@ -32,6 +32,7 @@ try {
     undoEdit,
     redoEdit,
     blankDecision,
+    stageMasarHumanFeedback,
     withMasarMediaAssignments,
   } = await vite.ssrLoadModule("/src/content/visualCaseStudyEditor.ts");
   const { matchPublicRoute } = await vite.ssrLoadModule("/src/lib/routeMatcher.ts");
@@ -48,7 +49,33 @@ try {
   );
   assert.equal(customDraft.caseStudy.customMasar.workflow.length, 7);
   assert.equal(customDraft.caseStudy.customMasar.modules.length, 4);
-  assert.equal(customDraft.caseStudy.customMasar.metrics[2].label, "Human outcomes");
+  assert.equal(customDraft.caseStudy.customMasar.metrics[2].label, "Post-fix human outcome");
+  assert.equal(
+    customDraft.caseStudy.customMasar.humanFeedback.background.includes("Approximately 11"),
+    true,
+  );
+  assert.equal(source.id, "project-masar");
+  const legacyEditingSnapshot = editField(
+    customDraft,
+    "caseStudy.customMasar.humanFeedback",
+    undefined,
+  );
+  const stagedResearch = stageMasarHumanFeedback(legacyEditingSnapshot);
+  assert.equal(legacyEditingSnapshot.caseStudy.customMasar.humanFeedback, undefined);
+  assert.equal(
+    stagedResearch.caseStudy.customMasar.humanFeedback.attribution.includes("November 30, 2026"),
+    true,
+  );
+  assert.equal(
+    stagedResearch.caseStudy.customMasar.metrics[0].label,
+    customDraft.caseStudy.customMasar.metrics[0].label,
+  );
+  assert.equal(stagedResearch.caseStudy.customMasar.metrics[2].label, "Post-fix human outcome");
+  assert.deepEqual(
+    validateVisualSnapshot(stagedResearch),
+    validateVisualSnapshot(legacyEditingSnapshot),
+    "staging research adds no publication errors",
+  );
   assert.equal(
     source.caseStudy.customMasar,
     undefined,
@@ -93,8 +120,45 @@ try {
     "DESIGN",
   ])
     assert.ok(customPage.includes(label), `Missing MASAR chapter ${label}`);
-  assert.ok(customPage.includes("No participant-level task results"));
-  assert.ok(!customPage.includes("82.35%") && !customPage.includes("15 participants"));
+  assert.ok(customPage.includes("OWNER-REPORTED PARTICIPANT FEEDBACK"));
+  assert.ok(customPage.includes("15 real participants"));
+  assert.ok(customPage.includes("not independently audited"));
+  assert.ok(customPage.includes("Participant-level notes"));
+  assert.ok(customPage.includes("cannot currently be attributed to this participant evaluation"));
+
+  // A previously published snapshot without the optional new field remains
+  // valid and does not acquire draft-only human-feedback content on deploy.
+  const legacyCustom = structuredClone(customDraft.caseStudy.customMasar);
+  delete legacyCustom.humanFeedback;
+  const legacySnapshot = editField(customDraft, "caseStudy.customMasar", legacyCustom);
+  assert.ok(isVisualSnapshot(legacySnapshot), "legacy MASAR snapshot remains valid");
+  const legacyPage = renderToString(
+    createElement(
+      RouterProvider,
+      null,
+      createElement(MasarCustomPreview, {
+        content: legacyCustom,
+        project: projectFromVisualSnapshot(source, legacySnapshot),
+      }),
+    ),
+  );
+  assert.ok(!legacyPage.includes("OWNER-REPORTED PARTICIPANT FEEDBACK"));
+  assert.ok(!legacyPage.includes("15 real participants"));
+  assert.ok(
+    !validateVisualSnapshot(legacySnapshot).includes("The custom MASAR story is invalid."),
+    "legacy snapshot remains compatible with the optional human-feedback field",
+  );
+  const incompleteFeedback = editField(
+    customDraft,
+    "caseStudy.customMasar.humanFeedback.limitations",
+    "",
+  );
+  assert.ok(
+    validateVisualSnapshot(incompleteFeedback).includes(
+      "Complete the visible MASAR story before publishing.",
+    ),
+    "incomplete human-feedback content cannot be published",
+  );
   const customWithPrivateImage = editField(customDraft, "caseStudy.customMasar.mediaAssignments", {
     before: true,
   });

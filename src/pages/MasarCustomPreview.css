@@ -471,6 +471,73 @@
 .masar-evidence {
   background: #f0ece3;
 }
+.masar-human-feedback {
+  margin: 0 0 clamp(38px, 6vw, 76px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: clamp(28px, 4vw, 52px) 0;
+}
+.masar-human-feedback-heading {
+  max-width: 850px;
+}
+.masar-human-feedback-heading h3 {
+  margin: 14px 0 10px;
+  font-size: clamp(1.65rem, 3vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+.masar-human-feedback-heading > p,
+.masar-human-feedback-grid p,
+.masar-human-feedback-limit {
+  color: var(--ink);
+  line-height: 1.7;
+}
+.masar-human-feedback-heading > p {
+  max-width: 760px;
+  opacity: 0.75;
+}
+.masar-human-feedback-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 30px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+.masar-human-feedback-grid > div {
+  background: var(--paper);
+  padding: clamp(20px, 3vw, 34px);
+}
+.masar-human-feedback-grid h4 {
+  margin: 0 0 10px;
+  color: var(--amber-dark, #9b6417);
+  font:
+    500 0.72rem "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.masar-human-feedback-grid p {
+  margin: 0;
+  font-size: 0.94rem;
+}
+.masar-human-feedback-limit {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 20px 0 0;
+  font-size: 0.82rem;
+  opacity: 0.78;
+}
+.masar-human-feedback-limit strong {
+  flex: 0 0 auto;
+  color: var(--ink);
+  font:
+    500 0.68rem "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
 .masar-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -497,6 +564,18 @@
 .masar-metrics p {
   font-size: 14px;
   opacity: 0.7;
+}
+@media (max-width: 700px) {
+  .masar-human-feedback-grid {
+    grid-template-columns: 1fr;
+  }
+  .masar-human-feedback-limit {
+    display: block;
+  }
+  .masar-human-feedback-limit strong {
+    display: block;
+    margin-bottom: 6px;
+  }
 }
 .masar-craft-grid {
   display: grid;

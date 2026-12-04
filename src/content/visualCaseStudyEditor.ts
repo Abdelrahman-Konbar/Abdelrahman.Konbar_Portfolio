@@ -1,5 +1,6 @@
 import type { Decision } from "../data/projects";
 import type { MediaAsset } from "./types";
+import { masarCustomContent } from "./masarCustomPreview";
 import type { VisualCaseStudySnapshot } from "./visualCaseStudy";
 
 export type EditHistory = {
@@ -59,6 +60,26 @@ export function editField(
   }
   target[parts.at(-1)!] = value;
   return copy as VisualCaseStudySnapshot;
+}
+
+/** Stage the approved human-feedback correction in an unsaved MASAR snapshot. */
+export function stageMasarHumanFeedback(
+  snapshot: VisualCaseStudySnapshot,
+): VisualCaseStudySnapshot {
+  if (snapshot.projectId !== "project-masar" || !snapshot.caseStudy.customMasar)
+    throw new Error("Human feedback can only be staged for the existing MASAR custom story.");
+  let next = editField(
+    snapshot,
+    "caseStudy.customMasar.humanFeedback",
+    structuredClone(masarCustomContent.humanFeedback),
+  );
+  next = editField(next, "caseStudy.customMasar.evidenceIntro", masarCustomContent.evidenceIntro);
+  next = editField(next, "caseStudy.customMasar.evidenceLimit", masarCustomContent.evidenceLimit);
+  return editField(
+    next,
+    "caseStudy.customMasar.metrics.2",
+    structuredClone(masarCustomContent.metrics[2]),
+  );
 }
 
 /** An explicitly selected image replaces a MASAR static visual; clearing it restores that visual. */

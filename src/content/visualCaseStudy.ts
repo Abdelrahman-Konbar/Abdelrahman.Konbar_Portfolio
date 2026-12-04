@@ -246,6 +246,15 @@ function validMasarCustom(value: unknown): boolean {
     list(item.metrics, 3, ["value", "label", "detail"]) &&
     list(item.approvalEngineering, 4, ["title", "detail"]) &&
     nested(item.research, ["intro", "finding", "response"]) &&
+    (item.humanFeedback === undefined ||
+      nested(item.humanFeedback, [
+        "attribution",
+        "background",
+        "observations",
+        "interpretation",
+        "designImplications",
+        "limitations",
+      ])) &&
     nested(item.exploration, ["before", "after", "verification"]) &&
     nested(item.decision, ["title", "challenge", "rationale", "result"]) &&
     list(item.decision.alternatives, 2, ["title", "body"]) &&
@@ -306,6 +315,16 @@ export function validateVisualSnapshot(snapshot: VisualCaseStudySnapshot): strin
         ...custom.modules.flatMap((module) => [module.name, module.note]),
         ...custom.metrics.flatMap((metric) => [metric.value, metric.label, metric.detail]),
         ...custom.approvalEngineering.flatMap((step) => [step.title, step.detail]),
+        ...(custom.humanFeedback
+          ? [
+              custom.humanFeedback.attribution,
+              custom.humanFeedback.background,
+              custom.humanFeedback.observations,
+              custom.humanFeedback.interpretation,
+              custom.humanFeedback.designImplications,
+              custom.humanFeedback.limitations,
+            ]
+          : []),
       ].every((text) => text.trim())
     )
       errors.push("Complete the visible MASAR story before publishing.");

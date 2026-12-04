@@ -19,6 +19,7 @@ import {
   commitEdit,
   editField,
   redoEdit,
+  stageMasarHumanFeedback,
   replaceVisualMedia,
   startHistory,
   undoEdit,
@@ -803,6 +804,21 @@ function VisualWorkspace({ session }: { session: Session }) {
                   Stage MASAR custom story
                 </button>
               )}
+              {projectId === "project-masar" &&
+                current.caseStudy.customMasar &&
+                !current.caseStudy.customMasar.humanFeedback && (
+                  <button
+                    className={button}
+                    onClick={() => {
+                      edit(stageMasarHumanFeedback(current));
+                      setNotice(
+                        "Human feedback staged in this draft. Save Draft to persist it; the live page is unchanged.",
+                      );
+                    }}
+                  >
+                    Stage human feedback update
+                  </button>
+                )}
               {[
                 ["Focus", "project.focus"],
                 ["Contributions", "project.contribution"],

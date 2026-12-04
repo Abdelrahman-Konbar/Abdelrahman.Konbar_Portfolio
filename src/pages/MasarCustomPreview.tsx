@@ -103,6 +103,9 @@ export function MasarCustomPreview({
   editor?: { select: (field: string) => void };
 }) {
   const c = content ?? defaultContent;
+  // Keep existing published snapshots unchanged until the owner explicitly
+  // saves and publishes these fields through Admin V2.
+  const humanFeedback = c.humanFeedback ?? (editor ? defaultContent.humanFeedback : undefined);
   const coverSigned = useSignedMediaUrl(
     project?.media.cover?.url ? undefined : project?.media.cover?.id,
   );
@@ -719,6 +722,71 @@ export function MasarCustomPreview({
               </Editable>
             </p>
           </div>
+          {humanFeedback && (
+            <article className="masar-human-feedback" aria-labelledby="masar-human-feedback-title">
+              <div className="masar-human-feedback-heading">
+                <Label>OWNER-REPORTED PARTICIPANT FEEDBACK</Label>
+                <h3 id="masar-human-feedback-title">What participants reportedly noticed</h3>
+                <p>
+                  <Editable field="caseStudy.customMasar.humanFeedback.attribution" editor={editor}>
+                    {humanFeedback.attribution}
+                  </Editable>
+                </p>
+              </div>
+              <div className="masar-human-feedback-grid">
+                <div>
+                  <h4>Participant background</h4>
+                  <p>
+                    <Editable
+                      field="caseStudy.customMasar.humanFeedback.background"
+                      editor={editor}
+                    >
+                      {humanFeedback.background}
+                    </Editable>
+                  </p>
+                </div>
+                <div>
+                  <h4>Reported observations</h4>
+                  <p>
+                    <Editable
+                      field="caseStudy.customMasar.humanFeedback.observations"
+                      editor={editor}
+                    >
+                      {humanFeedback.observations}
+                    </Editable>
+                  </p>
+                </div>
+                <div>
+                  <h4>UX interpretation</h4>
+                  <p>
+                    <Editable
+                      field="caseStudy.customMasar.humanFeedback.interpretation"
+                      editor={editor}
+                    >
+                      {humanFeedback.interpretation}
+                    </Editable>
+                  </p>
+                </div>
+                <div>
+                  <h4>Design implications</h4>
+                  <p>
+                    <Editable
+                      field="caseStudy.customMasar.humanFeedback.designImplications"
+                      editor={editor}
+                    >
+                      {humanFeedback.designImplications}
+                    </Editable>
+                  </p>
+                </div>
+              </div>
+              <p className="masar-human-feedback-limit">
+                <strong>Evidence limits</strong>
+                <Editable field="caseStudy.customMasar.humanFeedback.limitations" editor={editor}>
+                  {humanFeedback.limitations}
+                </Editable>
+              </p>
+            </article>
+          )}
           <div className="masar-metrics">
             {c.metrics.map((item, index) => (
               <article key={item.label}>
