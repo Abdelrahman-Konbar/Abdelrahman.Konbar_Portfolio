@@ -19,6 +19,7 @@ try {
   const { RouterProvider } = await vite.ssrLoadModule("/src/lib/router.tsx");
   const {
     blankVisualSnapshot,
+    isVisualSnapshot,
     projectFromVisualSnapshot,
     snapshotFromProject,
     validateVisualSnapshot,
@@ -31,10 +32,128 @@ try {
     undoEdit,
     redoEdit,
     blankDecision,
+    withMasarMediaAssignments,
   } = await vite.ssrLoadModule("/src/content/visualCaseStudyEditor.ts");
   const { matchPublicRoute } = await vite.ssrLoadModule("/src/lib/routeMatcher.ts");
+  const { editableMasarCustomContent } = await vite.ssrLoadModule(
+    "/src/content/masarCustomPreview.ts",
+  );
+  const { MasarCustomPreview } = await vite.ssrLoadModule("/src/pages/MasarCustomPreview.tsx");
   assert.deepEqual(matchPublicRoute("/admin-v2"), { kind: "adminV2" });
   const source = projects[0];
+  const customDraft = editField(
+    snapshotFromProject(source),
+    "caseStudy.customMasar",
+    structuredClone(editableMasarCustomContent),
+  );
+  assert.equal(customDraft.caseStudy.customMasar.workflow.length, 7);
+  assert.equal(customDraft.caseStudy.customMasar.modules.length, 4);
+  assert.equal(customDraft.caseStudy.customMasar.metrics[2].label, "Human outcomes");
+  assert.equal(
+    source.caseStudy.customMasar,
+    undefined,
+    "staging custom content must not change the public baseline",
+  );
+  assert.equal(
+    projectFromVisualSnapshot(source, customDraft).caseStudy.customMasar.reflection,
+    editableMasarCustomContent.reflection,
+  );
+  const customPage = renderToString(
+    createElement(
+      RouterProvider,
+      null,
+      createElement(MasarCustomPreview, {
+        content: customDraft.caseStudy.customMasar,
+        project: projectFromVisualSnapshot(source, customDraft),
+      }),
+    ),
+  );
+  const customEdit = renderToString(
+    createElement(
+      RouterProvider,
+      null,
+      createElement(MasarCustomPreview, {
+        content: customDraft.caseStudy.customMasar,
+        project: projectFromVisualSnapshot(source, customDraft),
+        editor: { select() {} },
+      }),
+    ),
+  );
+  assert.ok(customEdit.includes('role="button"') && customEdit.includes("Supplier comparison"));
+  assert.ok(
+    !customPage.includes('class="masar-editable"'),
+    "public custom page must not expose editing controls",
+  );
+  for (const label of [
+    "OPERATIONAL SYSTEM",
+    "PRODUCT DECISION",
+    "EVIDENCE",
+    "ACTUAL PRODUCT",
+    "VALIDATION",
+    "DESIGN",
+  ])
+    assert.ok(customPage.includes(label), `Missing MASAR chapter ${label}`);
+  assert.ok(customPage.includes("No participant-level task results"));
+  assert.ok(!customPage.includes("82.35%") && !customPage.includes("15 participants"));
+  const customWithPrivateImage = editField(customDraft, "caseStudy.customMasar.mediaAssignments", {
+    before: true,
+  });
+  const privateImagePage = renderToString(
+    createElement(
+      RouterProvider,
+      null,
+      createElement(MasarCustomPreview, {
+        content: customWithPrivateImage.caseStudy.customMasar,
+        project: projectFromVisualSnapshot(source, customWithPrivateImage),
+      }),
+    ),
+  );
+  assert.ok(
+    privateImagePage.includes("Before image loading or unavailable"),
+    "unresolved private media must have a visible fallback",
+  );
+  assert.ok(
+    validateVisualSnapshot(customWithPrivateImage).includes("MASAR Before image is missing."),
+  );
+  const incompleteCustomDraft = editField(customDraft, "caseStudy.customMasar.problem", "");
+  assert.ok(isVisualSnapshot(incompleteCustomDraft), "an incomplete draft must remain reloadable");
+  assert.ok(
+    validateVisualSnapshot(incompleteCustomDraft).includes(
+      "Complete the visible MASAR story before publishing.",
+    ),
+  );
+  const selectedMasarImage = withMasarMediaAssignments(
+    customDraft,
+    replaceVisualMedia(customDraft, "media.gallery.0", {
+      id: "fixture-image",
+      type: "image",
+      url: "",
+      alt: "Fixture",
+    }),
+  );
+  assert.equal(selectedMasarImage.caseStudy.customMasar.mediaAssignments.gallery[0], true);
+  const clearedMasarImage = withMasarMediaAssignments(
+    selectedMasarImage,
+    replaceVisualMedia(selectedMasarImage, "media.gallery.0"),
+  );
+  assert.equal(
+    clearedMasarImage.caseStudy.customMasar.mediaAssignments.gallery[0],
+    false,
+    "removing a selected image restores the original visual",
+  );
+  const fourthMasarImage = withMasarMediaAssignments(
+    customDraft,
+    replaceVisualMedia(customDraft, "media.gallery.3", {
+      id: "fixture-four",
+      type: "image",
+      url: "",
+      alt: "Fourth",
+    }),
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(fourthMasarImage.caseStudy.customMasar.mediaAssignments.gallery)),
+    [false, false, false, true],
+  );
   const blank = blankVisualSnapshot(source);
   assert.equal(blank.caseStudy.summary, "");
   assert.equal(blank.caseStudy.decisions.length, 0);
@@ -125,7 +244,7 @@ try {
     contribution: source.contribution,
     atmosphere: source.atmosphere,
   };
-  const fakeClient = (hasVersion) => ({
+  const fakeClient = (hasVersion, versionSnapshot = published) => ({
     from(table) {
       const filters = {};
       const query = {
@@ -148,7 +267,7 @@ try {
                   ? { version_id: "published-v1" }
                   : null
                 : table === "case_study_versions" && filters.id === "published-v1"
-                  ? { snapshot: published }
+                  ? { snapshot: versionSnapshot }
                   : null;
           return Promise.resolve({ data, error: null });
         },
@@ -179,6 +298,29 @@ try {
     "empty Bento slots must retain their positions",
   );
   assert.equal(versionResult.data.media.gallery[3].url, "signed:fixture-media");
+  const customPublished = {
+    ...published,
+    caseStudy: { ...published.caseStudy, customMasar: customDraft.caseStudy.customMasar },
+  };
+  const customResult = await createSupabaseContentRepository(
+    fakeClient(true, customPublished),
+  ).getProjectBySlug(source.slug);
+  assert.equal(customResult.state, "ready");
+  assert.equal(
+    customResult.data.caseStudy.customMasar.systemDecision,
+    editableMasarCustomContent.systemDecision,
+  );
+  assert.equal(
+    snapshotFromProject(customResult.data).media.gallery.length,
+    4,
+    "reopening MASAR must preserve all gallery positions",
+  );
+  assert.equal(snapshotFromProject(customResult.data).media.gallery[3].id, "fixture-media");
+  assert.equal(
+    source.caseStudy.customMasar,
+    undefined,
+    "the local public source must remain unchanged after remote publication mapping",
+  );
   if (process.argv.includes("--capture")) {
     const directory = mkdtempSync(join(tmpdir(), "visual-cms-"));
     const styles = readdirSync("dist/assets")

@@ -14,6 +14,9 @@ import { Home } from "./pages/Home";
 import { Resume } from "./pages/Resume";
 import { Contact, Footer } from "./sections/Contact";
 import type { Project } from "./data/projects";
+const MasarCustomPreview = lazy(() =>
+  import("./pages/MasarCustomPreview").then((module) => ({ default: module.MasarCustomPreview })),
+);
 
 // Keep the private application out of the public portfolio bundle.
 const Admin = lazy(() => import("./pages/Admin").then((module) => ({ default: module.Admin })));
@@ -87,6 +90,16 @@ function resolve(path: string, getProjectBySlug: (slug: string) => Project | und
       ),
       admin: true,
     };
+  if (route.kind === "masarCustomPreview" && import.meta.env.DEV)
+    return {
+      key: "masar-custom-preview",
+      node: (
+        <Suspense fallback={null}>
+          <MasarCustomPreview />
+        </Suspense>
+      ),
+      admin: true,
+    };
   if (route.kind === "home") return { key: "home", node: <Home />, admin: false };
   if (route.kind === "resume")
     return {
@@ -101,6 +114,16 @@ function resolve(path: string, getProjectBySlug: (slug: string) => Project | und
     };
   if (route.kind === "caseStudy") {
     const project = getProjectBySlug(route.slug);
+    if (project?.id === "project-masar" && project.caseStudy.customMasar)
+      return {
+        key: "work-masar-custom",
+        node: (
+          <Suspense fallback={<div role="status">Loading MASAR case study…</div>}>
+            <MasarCustomPreview content={project.caseStudy.customMasar} project={project} />
+          </Suspense>
+        ),
+        admin: false,
+      };
     if (project)
       return { key: `work-${project.slug}`, node: <CaseStudy project={project} />, admin: false };
   }
@@ -127,6 +150,7 @@ function Routes() {
   const { getProjectBySlug } = usePublicContent();
   const loading = usePublicContentLoading();
   const { key, node, admin } = resolve(path, getProjectBySlug);
+  const customMasarPage = key === "work-masar-custom";
 
   useEffect(() => {
     if (!admin) return;
@@ -137,7 +161,7 @@ function Routes() {
     return () => directive.remove();
   }, [admin]);
 
-  if (loading && !admin)
+  if (loading && !admin && matchPublicRoute(path).kind !== "masarCustomPreview")
     return (
       <div role="status" className="grid min-h-screen place-items-center bg-obsidian text-canvas">
         <MonoLabel>Loading portfolio</MonoLabel>
@@ -146,7 +170,7 @@ function Routes() {
 
   return (
     <>
-      {!admin && <Nav />}
+      {!admin && !customMasarPage && <Nav />}
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           id="main"
@@ -170,7 +194,7 @@ function Routes() {
           transition={{ duration: 0.9, times: [0, 0.4, 0.5, 1], ease: EASE }}
         />
       </AnimatePresence>
-      {!admin && <Footer />}
+      {!admin && !customMasarPage && <Footer />}
     </>
   );
 }

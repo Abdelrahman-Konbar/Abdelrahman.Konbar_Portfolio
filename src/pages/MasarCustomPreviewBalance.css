@@ -1,0 +1,709 @@
+/* MASAR evidence and amber sit inside the portfolio's editorial rhythm. */
+.masar-preview {
+  --navy: #101521;
+  --paper: #f4f3ef;
+  --ink: #12141c;
+  --line: #d8d6d0;
+}
+.masar-preview .masar-shell {
+  width: min(100% - 48px, 1320px);
+}
+.masar-preview h1,
+.masar-preview h2,
+.masar-preview h3,
+.masar-preview .masar-hero-tagline,
+.masar-preview .masar-closing p {
+  font-family: "Space Grotesk", sans-serif;
+}
+.masar-preview .masar-hero {
+  background: #0b0d14;
+}
+.masar-preview .masar-hero h1 {
+  border-left: 0;
+  padding-left: 0;
+  letter-spacing: -0.07em;
+}
+.masar-preview .masar-hero h1::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 4px;
+  margin-top: 18px;
+  background: #d97921;
+  border-radius: 99px;
+}
+.masar-preview .masar-hero-visual {
+  transform: none;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 75px #0006;
+}
+.masar-preview .masar-hero-visual button {
+  overflow: hidden;
+  border-radius: 12px;
+}
+.masar-preview .masar-section {
+  padding-block: clamp(80px, 10vw, 136px);
+}
+.masar-preview .masar-section h2 {
+  letter-spacing: -0.045em;
+}
+.masar-preview .masar-section h2 em {
+  color: #d97921;
+}
+.masar-preview .masar-nav {
+  background: #f4f3efed;
+}
+.masar-preview .masar-system,
+.masar-preview .masar-finding,
+.masar-preview .masar-metrics {
+  border-radius: 20px;
+  overflow: hidden;
+}
+.masar-preview .masar-step-detail,
+.masar-preview .masar-decision-detail {
+  border-radius: 0 20px 20px 0;
+}
+.masar-preview .masar-figure button,
+.masar-preview .masar-compare,
+.masar-preview .masar-module,
+.masar-preview .masar-options button.active {
+  border-radius: 18px;
+  overflow: hidden;
+}
+.masar-preview .masar-figure img,
+.masar-preview .masar-module img {
+  object-fit: contain;
+}
+.masar-preview .masar-criteria span,
+.masar-preview .masar-figure button span {
+  border-radius: 8px;
+}
+.masar-preview .masar-evidence {
+  background: #eae8e3;
+}
+.masar-preview .masar-metrics article strong {
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -0.05em;
+}
+.masar-preview .masar-craft-grid {
+  gap: 24px;
+}
+.masar-preview .masar-closing {
+  border-top-color: #a6a0ff66;
+}
+.masar-preview .masar-lightbox {
+  border-radius: 18px;
+}
+@media (max-width: 850px) {
+  .masar-preview .masar-step-detail {
+    border-radius: 0 0 20px 20px;
+  }
+}
+@media (max-width: 600px) {
+  .masar-preview .masar-shell {
+    width: min(100% - 32px, 1320px);
+  }
+  .masar-preview .masar-hero-visual {
+    border-radius: 16px;
+  }
+  .masar-preview .masar-section {
+    padding-block: 72px;
+  }
+}
+
+/* Wider editorial measures and a connected technical rhythm. */
+.masar-preview .masar-heading {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  row-gap: 20px;
+  position: relative;
+}
+.masar-preview .masar-heading h2 {
+  grid-column: 1 / -1;
+  max-width: 1180px;
+  font-size: clamp(3.2rem, 6.1vw, 6.5rem);
+  line-height: 1.01;
+  text-wrap: balance;
+  margin: 24px 0 0;
+}
+.masar-preview .masar-heading > p {
+  grid-column: 2;
+  max-width: 650px;
+  margin-left: auto;
+}
+.masar-preview .masar-closing p {
+  max-width: 1120px;
+  text-wrap: balance;
+}
+.masar-preview .masar-section .masar-shell {
+  position: relative;
+}
+.masar-preview .masar-paper .masar-shell::before,
+.masar-preview .masar-product .masar-shell::before {
+  content: "";
+  position: absolute;
+  top: -55px;
+  right: 0;
+  width: 86px;
+  height: 86px;
+  opacity: 0.18;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 49%, #d97921 49% 51%, transparent 51%),
+    linear-gradient(transparent 49%, #d97921 49% 51%, transparent 51%);
+}
+.masar-preview .masar-progress {
+  display: flex;
+  gap: 5px;
+  margin-top: 30px;
+}
+.masar-preview .masar-progress span {
+  flex: 1;
+  height: 3px;
+  background: #14253a26;
+  border-radius: 8px;
+  transition:
+    background 0.35s ease,
+    transform 0.35s ease;
+  transform-origin: left;
+}
+.masar-preview .masar-progress span.reached {
+  background: #d97921;
+}
+.masar-preview .masar-reference-toggle {
+  display: inline-flex;
+  margin-top: 26px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid #d97921;
+  background: none;
+  color: #172438;
+  cursor: pointer;
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+}
+.masar-preview .masar-steps button,
+.masar-preview .masar-options button,
+.masar-preview .masar-module-tabs button {
+  transition:
+    background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    padding 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.masar-preview .masar-steps button:hover,
+.masar-preview .masar-steps button:focus-visible {
+  padding-left: 28px;
+}
+.masar-preview .masar-figure button img,
+.masar-preview .masar-module button img {
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.masar-preview .masar-figure button:hover img,
+.masar-preview .masar-figure button:focus-visible img,
+.masar-preview .masar-module button:hover img {
+  transform: scale(1.015);
+}
+.masar-preview .masar-module {
+  align-items: stretch;
+}
+.masar-preview .masar-module > button {
+  max-height: min(66vh, 710px);
+  overflow: hidden;
+  background: #dcdad3;
+}
+.masar-preview .masar-module > button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+}
+.masar-preview .masar-module > div {
+  justify-content: center;
+}
+.masar-preview .masar-decision-detail {
+  background-image: linear-gradient(90deg, #d9792150 1px, transparent 1px);
+  background-size: 45px 45px;
+}
+.masar-preview .masar-compare-images {
+  max-height: 700px;
+}
+@media (max-width: 850px) {
+  .masar-preview .masar-heading > p {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+  .masar-preview .masar-heading h2 {
+    font-size: clamp(3rem, 8vw, 5rem);
+  }
+  .masar-preview .masar-module > button {
+    max-height: 62vh;
+  }
+}
+@media (max-width: 600px) {
+  .masar-preview .masar-heading h2 {
+    font-size: clamp(2.7rem, 11vw, 4rem);
+  }
+  .masar-preview .masar-steps button:hover,
+  .masar-preview .masar-steps button:focus-visible {
+    padding-left: 12px;
+  }
+  .masar-preview .masar-module > button {
+    height: 310px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .masar-preview .masar-progress span,
+  .masar-preview .masar-steps button,
+  .masar-preview .masar-options button,
+  .masar-preview .masar-figure button img,
+  .masar-preview .masar-module button img {
+    transition: none;
+  }
+}
+@media (max-width: 850px) {
+  .masar-preview .masar-hero-layout,
+  .masar-preview .masar-heading,
+  .masar-preview .masar-system,
+  .masar-preview .masar-decision,
+  .masar-preview .masar-module {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .masar-preview .masar-hero-layout > *,
+  .masar-preview .masar-heading > *,
+  .masar-preview .masar-module > * {
+    min-width: 0;
+  }
+  .masar-preview .masar-hero-tagline,
+  .masar-preview .masar-hero-intro {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Editorial headings and supporting copy share a top-aligned row on wide screens. */
+@media (min-width: 1051px) {
+  .masar-preview .masar-heading {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    column-gap: clamp(30px, 4vw, 64px);
+    align-items: start;
+  }
+  .masar-preview .masar-heading h2 {
+    grid-column: 1;
+    max-width: 760px;
+    font-size: clamp(3.3rem, 5.2vw, 5.8rem);
+  }
+  .masar-preview .masar-heading > p {
+    grid-column: 2;
+    align-self: start;
+    max-width: 650px;
+    margin: 30px 0 0;
+  }
+}
+@media (max-width: 1050px) {
+  .masar-preview .masar-heading > p {
+    grid-column: 1 / -1;
+    max-width: 650px;
+    margin: 0;
+  }
+}
+
+/* Evidence is cropped by the viewport only; the original pixels remain available in the viewer. */
+.masar-preview .masar-module > button {
+  height: clamp(390px, 48vw, 650px);
+  max-height: none;
+  overflow: hidden;
+  position: relative;
+}
+.masar-preview .masar-editable {
+  cursor: text;
+  border-bottom: 1px dashed #d97921;
+}
+.masar-preview .masar-editable:hover,
+.masar-preview .masar-editable:focus-visible {
+  outline: 2px solid #d97921;
+  outline-offset: 3px;
+}
+.masar-preview .masar-media-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 8px 14px;
+}
+.masar-preview .masar-media-edit button {
+  min-height: 44px;
+  border: 1px solid #d97921;
+  background: #f6f3ec;
+  color: #101521;
+  padding: 9px 12px;
+  cursor: pointer;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.masar-preview .masar-media-pending {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 180px;
+  padding: 20px;
+  background: #e9e6df;
+  color: #47505b;
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+  text-align: center;
+}
+.masar-preview .masar-system-rationale {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 30px;
+  border-bottom: 1px solid var(--line);
+  margin-top: 30px;
+  padding-bottom: 25px;
+}
+.masar-preview .masar-system-rationale p {
+  max-width: 810px;
+  margin: 0;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.55;
+}
+.masar-preview .masar-module > button::after {
+  content: "VIEW FULL ORIGINAL ↗";
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 9px 12px;
+  background: #101521e8;
+  color: #fff;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  pointer-events: none;
+}
+.masar-preview .masar-module > button img,
+.masar-preview .masar-module > button img.masar-portrait-screen {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.masar-preview .masar-module > button:hover img,
+.masar-preview .masar-module > button:focus-visible img {
+  transform: scale(1.025);
+}
+.masar-preview .masar-module-tabs button:focus-visible,
+.masar-preview .masar-slider button:focus-visible,
+.masar-preview .masar-engineering-steps button:focus-visible,
+.masar-preview .masar-lightbox button:focus-visible {
+  outline: 3px solid #d97921;
+  outline-offset: 3px;
+}
+
+.masar-preview .masar-criteria-map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 26px;
+}
+.masar-preview .masar-criteria-map > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 118px;
+  padding: 14px;
+  border: 1px solid #f6f3ec55;
+  background: #101521cc;
+  transition:
+    opacity 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.3s ease;
+}
+.masar-preview .masar-criteria-map small {
+  color: #eaa45f;
+  font:
+    10px "IBM Plex Mono",
+    monospace;
+}
+.masar-preview .masar-criteria-map strong {
+  margin-top: 14px;
+  font-size: 15px;
+}
+.masar-preview .masar-criteria-map span {
+  margin-top: 4px;
+  color: #d5d8dc;
+  font-size: 12px;
+}
+.masar-preview .masar-criteria-map.price-only > div:not(:first-child) {
+  opacity: 0.35;
+  transform: translateY(8px);
+}
+.masar-preview .masar-criteria-map.context-rich > div {
+  border-color: #d97921;
+}
+.masar-preview .masar-decision-caption {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e3e0d9;
+}
+
+.masar-preview .masar-compare-guide {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 8px 8px 16px;
+  color: #f5f1e9;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.masar-preview .masar-slider button {
+  border: 1px solid #ffffff88;
+  background: transparent;
+  color: #fff;
+  min-height: 44px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.masar-preview .masar-slider button:hover {
+  border-color: #d97921;
+  background: #d9792133;
+}
+.masar-preview .masar-slider input {
+  min-height: 44px;
+  cursor: ew-resize;
+}
+.masar-preview .masar-approval-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+.masar-preview .masar-approval-details figure {
+  min-width: 0;
+  margin: 0;
+}
+.masar-preview .masar-approval-details figure > div {
+  height: 205px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #e9e6df;
+}
+.masar-preview .masar-approval-details img {
+  width: 175%;
+  max-width: none;
+  display: block;
+}
+.masar-preview .masar-approval-details figure:first-child img {
+  transform: translateY(-28px);
+}
+.masar-preview .masar-approval-details figcaption {
+  padding-top: 11px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.masar-preview .masar-approval-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.masar-preview .masar-approval-path p {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 2px solid #d97921;
+  line-height: 1.6;
+}
+.masar-preview .masar-approval-path strong {
+  display: block;
+}
+
+.masar-preview .masar-engineering-story {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  margin-top: 90px;
+  border-top: 1px solid #ffffff44;
+  padding-top: 45px;
+}
+.masar-preview .masar-engineering-intro {
+  grid-column: 1 / -1;
+}
+.masar-preview .masar-engineering-intro h3 {
+  max-width: 940px;
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  margin: 18px 0;
+}
+.masar-preview .masar-engineering-intro p {
+  max-width: 650px;
+  color: #d5d8dc;
+}
+.masar-preview .masar-engineering-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.masar-preview .masar-engineering-steps button {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 130px;
+  text-align: left;
+  padding: 20px;
+  color: #f6f3ec;
+  border: 1px solid #ffffff55;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+.masar-preview .masar-engineering-steps button.active {
+  background: #f6f3ec;
+  color: #101521;
+  border-color: #f6f3ec;
+}
+.masar-preview .masar-engineering-steps button:hover {
+  border-color: #d97921;
+}
+.masar-preview .masar-engineering-steps small {
+  color: #d97921;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.masar-preview .masar-engineering-steps span {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.masar-preview .masar-engineering-detail {
+  min-height: 260px;
+  padding: 32px;
+  background: #f6f3ec;
+  color: #101521;
+}
+.masar-preview .masar-engineering-detail h4 {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(1.8rem, 3vw, 3.4rem);
+  line-height: 1.08;
+  margin: 26px 0 12px;
+}
+.masar-preview .masar-engineering-detail p {
+  max-width: 470px;
+  line-height: 1.6;
+}
+
+.masar-preview .masar-lightbox {
+  display: none;
+  width: min(96vw, 1600px);
+  max-height: 94vh;
+  padding: 14px;
+}
+.masar-preview .masar-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+.masar-preview .masar-lightbox-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 12px;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.masar-preview .masar-lightbox-toolbar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.masar-preview .masar-lightbox-toolbar button {
+  margin: 0;
+  min-height: 40px;
+}
+.masar-preview .masar-lightbox-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.masar-preview .masar-lightbox-stage {
+  overflow: auto;
+  min-height: 0;
+  background: #e9e6df;
+}
+.masar-preview .masar-lightbox-stage img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 82vh;
+  height: auto;
+  margin: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 850px) {
+  .masar-preview .masar-system-rationale {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .masar-preview .masar-module > button {
+    height: min(62vh, 520px);
+  }
+  .masar-preview .masar-engineering-story {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .masar-preview .masar-module > button {
+    height: 330px;
+  }
+  .masar-preview .masar-module-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .masar-preview .masar-module-tabs button {
+    min-height: 56px;
+    padding: 11px 8px;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .masar-preview .masar-criteria-map {
+    grid-template-columns: 1fr;
+  }
+  .masar-preview .masar-criteria-map > div {
+    min-height: 0;
+  }
+  .masar-preview .masar-compare-guide {
+    flex-direction: column;
+  }
+  .masar-preview .masar-approval-details,
+  .masar-preview .masar-approval-path {
+    grid-template-columns: 1fr;
+  }
+  .masar-preview .masar-approval-details figure > div {
+    height: 170px;
+  }
+  .masar-preview .masar-engineering-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .masar-preview .masar-engineering-steps button {
+    padding: 12px;
+    min-height: 112px;
+  }
+  .masar-preview .masar-engineering-steps span {
+    font-size: 14px;
+  }
+  .masar-preview .masar-lightbox-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .masar-preview .masar-criteria-map > div,
+  .masar-preview .masar-engineering-steps button {
+    transition: none;
+  }
+}

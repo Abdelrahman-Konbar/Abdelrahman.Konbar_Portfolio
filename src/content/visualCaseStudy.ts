@@ -3,6 +3,7 @@ import type { MediaAsset } from "./types";
 
 export type VisualCaseStudyContent = Pick<
   CaseStudy,
+  | "customMasar"
   | "statusLabel"
   | "noticeText"
   | "showNotice"
@@ -80,7 +81,11 @@ export function snapshotFromProject(project: Project): VisualCaseStudySnapshot {
     },
     media: {
       cover: mediaCopy(project.media.cover),
-      gallery: (project.media.gallery ?? []).map(mediaCopy).filter((x): x is MediaAsset => !!x),
+      gallery: study.customMasar
+        ? (project.media.gallery ?? []).map(
+            (asset) => mediaCopy(asset) ?? { id: "", type: "image", url: "", alt: "" },
+          )
+        : (project.media.gallery ?? []).map(mediaCopy).filter((x): x is MediaAsset => !!x),
     },
     caseStudy: {
       statusLabel: study.statusLabel,
@@ -120,6 +125,7 @@ export function snapshotFromProject(project: Project): VisualCaseStudySnapshot {
       },
       engineeringMedia: mediaCopy(study.engineeringMedia),
       engineeringMediaCaption: study.engineeringMediaCaption,
+      customMasar: study.customMasar ? structuredClone(study.customMasar) : undefined,
     },
   };
 }
@@ -192,12 +198,127 @@ export function validVisualDecision(decision: Decision): boolean {
   );
 }
 
+function validMasarCustom(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, any>;
+  const strings = (record: Record<string, unknown>, keys: string[]) =>
+    keys.every((key) => typeof record[key] === "string");
+  const nested = (record: unknown, keys: string[]) =>
+    !!record && typeof record === "object" && strings(record as Record<string, unknown>, keys);
+  const list = (value: unknown, length: number, keys: string[]) =>
+    Array.isArray(value) && value.length === length && value.every((entry) => nested(entry, keys));
+  const assignments = item.mediaAssignments;
+  return (
+    strings(item, [
+      "title",
+      "tagline",
+      "summary",
+      "ownership",
+      "problem",
+      "systemDecision",
+      "role",
+      "financialVisibility",
+      "engineering",
+      "reflection",
+      "supplierPriceOnlyCaption",
+      "supplierContextCaption",
+      "supplierEvidenceNote",
+      "approvalGap",
+      "approvalIntervention",
+      "approvalBeforeCaption",
+      "approvalAfterCaption",
+      "approvalChanged",
+      "approvalProtected",
+      "approvalEvidenceNote",
+      "productIntro",
+      "productEvidenceNote",
+      "evidenceIntro",
+      "evidenceLimit",
+      "engineeringIntro",
+    ]) &&
+    Array.isArray(item.principles) &&
+    item.principles.every((text: unknown) => typeof text === "string") &&
+    Array.isArray(item.workflow) &&
+    item.workflow.length === 7 &&
+    item.workflow.every((text: unknown) => typeof text === "string") &&
+    list(item.workflowDetails, 7, ["owner", "detail"]) &&
+    list(item.modules, 4, ["name", "image", "alt", "note"]) &&
+    list(item.metrics, 3, ["value", "label", "detail"]) &&
+    list(item.approvalEngineering, 4, ["title", "detail"]) &&
+    nested(item.research, ["intro", "finding", "response"]) &&
+    nested(item.exploration, ["before", "after", "verification"]) &&
+    nested(item.decision, ["title", "challenge", "rationale", "result"]) &&
+    list(item.decision.alternatives, 2, ["title", "body"]) &&
+    (assignments === undefined ||
+      (!!assignments &&
+        typeof assignments === "object" &&
+        ["cover", "before", "after"].every(
+          (key) => assignments[key] === undefined || typeof assignments[key] === "boolean",
+        ) &&
+        (assignments.gallery === undefined ||
+          (Array.isArray(assignments.gallery) &&
+            assignments.gallery.length <= 4 &&
+            assignments.gallery.every(
+              (flag: unknown) => flag === undefined || typeof flag === "boolean",
+            )))))
+  );
+}
+
 export function validateVisualSnapshot(snapshot: VisualCaseStudySnapshot): string[] {
   const errors: string[] = [];
   if (!snapshot.projectId || !snapshot.project.name.trim())
     errors.push("Project title is required.");
   if (!snapshot.project.tagline.trim()) errors.push("Project subtitle is required.");
   if (!snapshot.caseStudy.summary?.trim()) errors.push("Overview summary is required.");
+  if (snapshot.caseStudy.customMasar) {
+    const custom = snapshot.caseStudy.customMasar;
+    if (!validMasarCustom(custom)) errors.push("The custom MASAR story is invalid.");
+    else if (
+      ![
+        custom.tagline,
+        custom.summary,
+        custom.problem,
+        custom.systemDecision,
+        custom.supplierPriceOnlyCaption,
+        custom.supplierContextCaption,
+        custom.supplierEvidenceNote,
+        custom.approvalGap,
+        custom.approvalIntervention,
+        custom.approvalBeforeCaption,
+        custom.approvalAfterCaption,
+        custom.approvalChanged,
+        custom.approvalProtected,
+        custom.approvalEvidenceNote,
+        custom.productIntro,
+        custom.productEvidenceNote,
+        custom.evidenceIntro,
+        custom.evidenceLimit,
+        custom.engineeringIntro,
+        custom.decision.challenge,
+        custom.decision.rationale,
+        custom.decision.result,
+        custom.research.finding,
+        custom.research.response,
+        custom.engineering,
+        custom.reflection,
+        ...custom.workflow,
+        ...custom.workflowDetails.flatMap((stage) => [stage.owner, stage.detail]),
+        ...custom.modules.flatMap((module) => [module.name, module.note]),
+        ...custom.metrics.flatMap((metric) => [metric.value, metric.label, metric.detail]),
+        ...custom.approvalEngineering.flatMap((step) => [step.title, step.detail]),
+      ].every((text) => text.trim())
+    )
+      errors.push("Complete the visible MASAR story before publishing.");
+  }
+  const assignments = snapshot.caseStudy.customMasar?.mediaAssignments;
+  if (assignments?.cover && !snapshot.media.cover?.id) errors.push("MASAR hero image is missing.");
+  for (let index = 0; index < 4; index++)
+    if (assignments?.gallery?.[index] && !snapshot.media.gallery[index]?.id)
+      errors.push(`MASAR product screen ${index + 1} is missing.`);
+  if (assignments?.before && !snapshot.caseStudy.comparison?.before?.id)
+    errors.push("MASAR Before image is missing.");
+  if (assignments?.after && !snapshot.caseStudy.comparison?.after?.id)
+    errors.push("MASAR After image is missing.");
   for (const decision of snapshot.caseStudy.decisions ?? [])
     if (!validVisualDecision(decision)) errors.push("Complete every Decision Explorer field.");
   const comparison = snapshot.caseStudy.comparison;
@@ -243,6 +364,7 @@ export function isVisualSnapshot(value: unknown): value is VisualCaseStudySnapsh
     ) &&
     !!item.caseStudy &&
     typeof item.caseStudy === "object" &&
+    (study?.customMasar === undefined || validMasarCustom(study.customMasar)) &&
     (decisions === undefined ||
       (Array.isArray(decisions) &&
         decisions.every(

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CaseStudy } from "./CaseStudy";
+import { MasarCustomPreview } from "./MasarCustomPreview";
+import { editableMasarCustomContent as masarCustomContent } from "../content/masarCustomPreview";
 import { PrivateMediaProvider } from "../content/useSignedMediaUrl";
 import {
   isVisualSnapshot,
@@ -120,7 +122,14 @@ export function VisualPreview() {
     );
   return (
     <PrivateMediaProvider resolve={resolve}>
-      <CaseStudy project={project} />
+      {project.id === "project-masar" ? (
+        <MasarCustomPreview
+          content={document?.snapshot.caseStudy.customMasar ?? masarCustomContent}
+          project={project}
+        />
+      ) : (
+        <CaseStudy project={project} />
+      )}
     </PrivateMediaProvider>
   );
 }

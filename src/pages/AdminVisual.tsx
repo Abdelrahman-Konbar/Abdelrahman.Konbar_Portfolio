@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { CaseStudy, type CaseStudyVisualEditor } from "./CaseStudy";
+import { MasarCustomPreview } from "./MasarCustomPreview";
+import { editableMasarCustomContent as masarCustomContent } from "../content/masarCustomPreview";
 import { PrivateMediaProvider } from "../content/useSignedMediaUrl";
 import { supabaseContentRepository } from "../content/supabaseRepository";
 import {
@@ -20,6 +22,7 @@ import {
   replaceVisualMedia,
   startHistory,
   undoEdit,
+  withMasarMediaAssignments,
   type EditHistory,
 } from "../content/visualCaseStudyEditor";
 import type { MediaAsset } from "../content/types";
@@ -41,6 +44,12 @@ const control =
 const button =
   "rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-45";
 const label = "block text-xs font-semibold uppercase tracking-wide text-slate-600";
+
+function errorMessage(cause: unknown, fallback: string): string {
+  if (cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string")
+    return cause.message;
+  return fallback;
+}
 
 function baseFromRow(row: Row): Project {
   return {
@@ -77,7 +86,7 @@ function Login() {
       const result = await supabase!.auth.signInWithPassword({ email, password });
       if (result.error) setError(result.error.message);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Sign-in failed.");
+      setError(errorMessage(cause, "Sign-in failed."));
     } finally {
       setBusy(false);
     }
@@ -293,7 +302,7 @@ function VisualWorkspace({ session }: { session: Session }) {
         setSaved(JSON.stringify(snapshot));
       } catch (cause) {
         if (request === loadSequence.current)
-          setError(cause instanceof Error ? cause.message : "Unable to load the case study.");
+          setError(errorMessage(cause, "Unable to load the case study."));
       } finally {
         if (request === loadSequence.current) setBusy(false);
       }
@@ -336,9 +345,18 @@ function VisualWorkspace({ session }: { session: Session }) {
   }, []);
 
   const edit = (next: VisualCaseStudySnapshot) =>
-    setHistory((previous) => (previous ? commitEdit(previous, next) : previous));
+    setHistory((previous) => {
+      if (!previous) return previous;
+      return commitEdit(previous, withMasarMediaAssignments(previous.present, next));
+    });
   const change = (field: string, value: unknown) => {
-    if (current) edit(editField(current, field, value));
+    if (current) {
+      const source =
+        field.startsWith("caseStudy.customMasar.") && !current.caseStudy.customMasar
+          ? editField(current, "caseStudy.customMasar", structuredClone(masarCustomContent))
+          : current;
+      edit(editField(source, field, value));
+    }
   };
   const resolvePrivate = useCallback(
     async (id: string) => {
@@ -363,8 +381,7 @@ function VisualWorkspace({ session }: { session: Session }) {
           if (active) setSigned(Object.fromEntries(entries));
         })
         .catch((cause) => {
-          if (active)
-            setError(cause instanceof Error ? cause.message : "Private media could not be signed.");
+          if (active) setError(errorMessage(cause, "Private media could not be signed."));
         });
     refresh();
     const timer = window.setInterval(refresh, 240_000);
@@ -459,7 +476,7 @@ function VisualWorkspace({ session }: { session: Session }) {
       setNotice("Draft saved. The public page is unchanged.");
       return id!;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Draft could not be saved.");
+      setError(errorMessage(cause, "Draft could not be saved."));
       setNotice("");
       return null;
     } finally {
@@ -524,11 +541,11 @@ function VisualWorkspace({ session }: { session: Session }) {
         expected_updated_at: sourceId ? null : draft?.updated_at,
       });
       if (publishError) throw publishError;
-      setNotice("Published as one complete version. Refresh the public page to view it.");
       await loadMedia();
       await loadProject(base.id);
+      setNotice("Published as one complete version. Refresh the public page to view it.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Publication failed.");
+      setError(errorMessage(cause, "Publication failed."));
       setNotice("");
     } finally {
       setBusy(false);
@@ -555,7 +572,7 @@ function VisualWorkspace({ session }: { session: Session }) {
       await loadProject(base.id);
       setNotice("Original case study restored. Earlier V2 versions remain available.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Restore failed.");
+      setError(errorMessage(cause, "Restore failed."));
     } finally {
       setBusy(false);
     }
@@ -602,7 +619,7 @@ function VisualWorkspace({ session }: { session: Session }) {
       await loadMedia();
       setNotice("Image uploaded privately and selected. Save Draft to keep the assignment.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Upload failed.");
+      setError(errorMessage(cause, "Upload failed."));
       setNotice("");
     } finally {
       setUploading(false);
@@ -729,7 +746,15 @@ function VisualWorkspace({ session }: { session: Session }) {
             />
           ) : canvasProject ? (
             <PrivateMediaProvider resolve={resolvePrivate}>
-              <CaseStudy project={canvasProject} visualEditor={visualEditor} />
+              {canvasProject.id === "project-masar" ? (
+                <MasarCustomPreview
+                  content={current?.caseStudy.customMasar ?? masarCustomContent}
+                  project={canvasProject}
+                  editor={visualEditor}
+                />
+              ) : (
+                <CaseStudy project={canvasProject} visualEditor={visualEditor} />
+              )}
             </PrivateMediaProvider>
           ) : (
             <p className="p-8" role="status">
@@ -759,6 +784,25 @@ function VisualWorkspace({ session }: { session: Session }) {
               Select content on the page to edit it here. Changes stay private until publication.
             </p>
             <div className="mt-3 flex flex-wrap gap-2" aria-label="Template field shortcuts">
+              {projectId === "project-masar" && !current.caseStudy.customMasar && (
+                <button
+                  className={button}
+                  onClick={() => {
+                    const next = editField(
+                      current,
+                      "caseStudy.customMasar",
+                      structuredClone(masarCustomContent),
+                    );
+                    edit(
+                      next.caseStudy.summary?.trim()
+                        ? next
+                        : editField(next, "caseStudy.summary", masarCustomContent.summary),
+                    );
+                  }}
+                >
+                  Stage MASAR custom story
+                </button>
+              )}
               {[
                 ["Focus", "project.focus"],
                 ["Contributions", "project.contribution"],
@@ -952,6 +996,17 @@ function Inspector({
   );
   const read = (path: string): any =>
     path.split(".").reduce((value, key) => value?.[key], snapshot as any);
+  if (field.startsWith("caseStudy.customMasar.")) {
+    const fallback = field
+      .replace(/^caseStudy\.customMasar\./, "")
+      .split(".")
+      .reduce((value: any, key) => value?.[key], masarCustomContent as any);
+    return text(
+      field.split(".").slice(2).join(" / "),
+      field,
+      String(read(field) ?? fallback ?? ""),
+    );
+  }
   if (field === "caseStudy.decisions") {
     const decisions = snapshot.caseStudy.decisions ?? [];
     const updateDecision = (index: number, next: Decision) =>
@@ -1157,6 +1212,8 @@ function Inspector({
   }
   if (
     field.startsWith("media.") ||
+    field === "caseStudy.comparison.before" ||
+    field === "caseStudy.comparison.after" ||
     field.startsWith("caseStudy.systemMedia.") ||
     field.endsWith("Media") ||
     field === "caseStudy.architectureDiagram"

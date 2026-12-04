@@ -61,6 +61,26 @@ export function editField(
   return copy as VisualCaseStudySnapshot;
 }
 
+/** An explicitly selected image replaces a MASAR static visual; clearing it restores that visual. */
+export function withMasarMediaAssignments(
+  before: VisualCaseStudySnapshot,
+  next: VisualCaseStudySnapshot,
+): VisualCaseStudySnapshot {
+  if (before.projectId !== "project-masar" || !next.caseStudy.customMasar) return next;
+  const flags = { ...next.caseStudy.customMasar.mediaAssignments };
+  if (before.media.cover?.id !== next.media.cover?.id) flags.cover = Boolean(next.media.cover?.id);
+  const gallery = Array.from({ length: 4 }, (_, index) => Boolean(flags.gallery?.[index]));
+  for (let index = 0; index < 4; index++)
+    if (before.media.gallery[index]?.id !== next.media.gallery[index]?.id)
+      gallery[index] = Boolean(next.media.gallery[index]?.id);
+  if (gallery.some(Boolean) || flags.gallery) flags.gallery = gallery;
+  if (before.caseStudy.comparison?.before?.id !== next.caseStudy.comparison?.before?.id)
+    flags.before = Boolean(next.caseStudy.comparison?.before?.id);
+  if (before.caseStudy.comparison?.after?.id !== next.caseStudy.comparison?.after?.id)
+    flags.after = Boolean(next.caseStudy.comparison?.after?.id);
+  return editField(next, "caseStudy.customMasar.mediaAssignments", flags);
+}
+
 export function changeInlineText(
   snapshot: VisualCaseStudySnapshot,
   field: string,

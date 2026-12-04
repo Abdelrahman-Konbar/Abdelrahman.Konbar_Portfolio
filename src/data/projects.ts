@@ -5,6 +5,7 @@ import type {
   MediaAsset,
   PublishingInfo,
 } from "../content/types";
+import type { MasarCustomContent } from "../content/masarCustomPreview";
 
 export type Atmosphere = "architectural" | "operational" | "clinical";
 
@@ -27,6 +28,8 @@ export type Decision = {
  * Shape is CMS-ready: map these fields 1:1 to collection fields later.
  */
 export type CaseStudy = {
+  /** Project-specific MASAR presentation, stored inside the existing versioned snapshot. */
+  customMasar?: MasarCustomContent;
   /** Internal renderer hint for the versioned visual template; never a content field. */
   visualTemplate?: boolean;
   statusLabel?: string;
