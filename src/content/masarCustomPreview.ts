@@ -188,21 +188,24 @@ export const editableMasarCustomContent: MasarCustomContent = structuredClone(
   masarCustomContent,
 ) as unknown as MasarCustomContent;
 
+const masarPublicAsset = (filename: string) =>
+  `${import.meta.env.BASE_URL}masar-preview/${filename}`;
+
 export const masarPreviewMedia = {
-  hero: new URL("../assets/masar-preview/hero.png", import.meta.url).href,
-  workflow: new URL("../assets/masar-preview/workflow.png", import.meta.url).href,
-  comparison: new URL("../assets/masar-preview/supplier-comparison.png", import.meta.url).href,
-  foundations: new URL("../assets/masar-preview/foundations.png", import.meta.url).href,
-  components: new URL("../assets/masar-preview/components.png", import.meta.url).href,
-  states: new URL("../assets/masar-preview/states.png", import.meta.url).href,
-  engineering: new URL("../assets/masar-preview/engineering.png", import.meta.url).href,
-  before: new URL("../assets/masar-preview/approvals-before.png", import.meta.url).href,
-  after: new URL("../assets/masar-preview/approvals-after.png", import.meta.url).href,
+  hero: masarPublicAsset("hero.png"),
+  workflow: masarPublicAsset("workflow.png"),
+  comparison: masarPublicAsset("supplier-comparison.png"),
+  foundations: masarPublicAsset("foundations.png"),
+  components: masarPublicAsset("components.png"),
+  states: masarPublicAsset("states.png"),
+  engineering: masarPublicAsset("engineering.png"),
+  before: masarPublicAsset("approvals-before.png"),
+  after: masarPublicAsset("approvals-after.png"),
 } as const;
 
 export const masarModuleImages = [
-  new URL("../assets/masar-preview/projects.png", import.meta.url).href,
-  new URL("../assets/masar-preview/suppliers.png", import.meta.url).href,
-  new URL("../assets/masar-preview/cost-control.png", import.meta.url).href,
-  new URL("../assets/masar-preview/reports.png", import.meta.url).href,
+  masarPublicAsset("projects.png"),
+  masarPublicAsset("suppliers.png"),
+  masarPublicAsset("cost-control.png"),
+  masarPublicAsset("reports.png"),
 ] as const;

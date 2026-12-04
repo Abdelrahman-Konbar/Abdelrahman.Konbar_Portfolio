@@ -150,3 +150,6 @@
 # ---------------------------------------------------------------------------
 public/branding/*.png -filter -diff -merge -text
 public/branding/*.ico -filter -diff -merge -text
+
+# MASAR published case-study assets are served as Vercel public files, not Git LFS pointers.
+public/masar-preview/*.png -filter -diff -merge -text

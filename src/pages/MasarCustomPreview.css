@@ -55,9 +55,9 @@
   position: relative;
 }
 .masar-top {
-  padding: 28px 0;
+  padding: 96px 0 28px;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 24px;
   color: #c2cbd2;
 }
@@ -134,7 +134,7 @@
 }
 .masar-nav {
   position: sticky;
-  top: 0;
+  top: 76px;
   z-index: 30;
   background: #f6f3eced;
   border-bottom: 1px solid var(--line);
@@ -161,7 +161,7 @@
 }
 .masar-section {
   padding: clamp(80px, 12vw, 160px) 0;
-  scroll-margin-top: 50px;
+  scroll-margin-top: 140px;
 }
 .masar-paper {
   background: var(--paper);

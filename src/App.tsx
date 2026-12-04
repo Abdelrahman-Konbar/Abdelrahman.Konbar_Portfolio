@@ -151,6 +151,8 @@ function Routes() {
   const loading = usePublicContentLoading();
   const { key, node, admin } = resolve(path, getProjectBySlug);
   const customMasarPage = key === "work-masar-custom";
+  const localMasarPreview = matchPublicRoute(path).kind === "masarCustomPreview";
+  const standaloneCaseStudy = customMasarPage || localMasarPreview;
 
   useEffect(() => {
     if (!admin) return;
@@ -170,7 +172,7 @@ function Routes() {
 
   return (
     <>
-      {!admin && !customMasarPage && <Nav />}
+      {(!admin || localMasarPreview) && <Nav />}
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           id="main"
@@ -194,7 +196,7 @@ function Routes() {
           transition={{ duration: 0.9, times: [0, 0.4, 0.5, 1], ease: EASE }}
         />
       </AnimatePresence>
-      {!admin && !customMasarPage && <Footer />}
+      {!admin && !standaloneCaseStudy && <Footer />}
     </>
   );
 }

@@ -109,8 +109,8 @@ try {
     ),
   );
   assert.ok(
-    privateImagePage.includes("Before image loading or unavailable"),
-    "unresolved private media must have a visible fallback",
+    privateImagePage.includes('src="/masar-preview/approvals-before.png"'),
+    "unresolved private media must fall back to its approved bundled image",
   );
   assert.ok(
     validateVisualSnapshot(customWithPrivateImage).includes("MASAR Before image is missing."),

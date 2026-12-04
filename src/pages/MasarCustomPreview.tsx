@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ImgHTMLAttributes } from "react";
 import { Link } from "../lib/router";
 import { Arrow, MonoLabel } from "../components/ui";
 import { nextProject } from "../data/projects";
@@ -17,6 +18,28 @@ import "./MasarCustomPreviewBalance.css";
 
 function Label({ children }: { children: React.ReactNode }) {
   return <span className="masar-label">{children}</span>;
+}
+function SafeImage({
+  src,
+  fallbackSrc,
+  onError,
+  ...props
+}: ImgHTMLAttributes<HTMLImageElement> & { fallbackSrc?: string }) {
+  const [usingFallback, setUsingFallback] = useState(false);
+  useEffect(() => setUsingFallback(false), [src, fallbackSrc]);
+  return (
+    <img
+      {...props}
+      src={usingFallback && fallbackSrc ? fallbackSrc : src}
+      onError={(event) => {
+        onError?.(event);
+        if (fallbackSrc && !usingFallback) {
+          event.currentTarget.src = fallbackSrc;
+          setUsingFallback(true);
+        }
+      }}
+    />
+  );
 }
 function Editable({
   field,
@@ -62,7 +85,7 @@ function Figure({
   return (
     <figure className="masar-figure">
       <button type="button" onClick={() => expand(src, alt)} aria-label={`Enlarge ${caption}`}>
-        <img src={src} alt={alt} loading="lazy" width={3840} height={2160} />
+        <SafeImage src={src} alt={alt} loading="lazy" width={3840} height={2160} />
         <span>↗ EXPAND</span>
       </button>
       <figcaption>{caption}</figcaption>
@@ -103,22 +126,22 @@ export function MasarCustomPreview({
     asset: { id: string; url: string } | undefined,
     signed: string,
     fallback: string,
-  ) => (asset?.id ? asset.url || signed : fallback);
+  ) => (asset?.id ? asset.url || signed || fallback : fallback);
   const m = {
     ...defaultMedia,
     hero: c.mediaAssignments?.cover
-      ? media(project?.media.cover, coverSigned, "")
+      ? media(project?.media.cover, coverSigned, defaultMedia.hero)
       : defaultMedia.hero,
     before: c.mediaAssignments?.before
-      ? media(project?.caseStudy.comparison?.before, beforeSigned, "")
+      ? media(project?.caseStudy.comparison?.before, beforeSigned, defaultMedia.before)
       : defaultMedia.before,
     after: c.mediaAssignments?.after
-      ? media(project?.caseStudy.comparison?.after, afterSigned, "")
+      ? media(project?.caseStudy.comparison?.after, afterSigned, defaultMedia.after)
       : defaultMedia.after,
   };
   const moduleImage = (index: number) =>
     c.mediaAssignments?.gallery?.[index]
-      ? media(project?.media.gallery?.[index], gallerySigned[index], "")
+      ? media(project?.media.gallery?.[index], gallerySigned[index], masarModuleImages[index])
       : masarModuleImages[index];
   const [stage, setStage] = useState(0);
   const [alternative, setAlternative] = useState(1);
@@ -154,7 +177,6 @@ export function MasarCustomPreview({
       <header className="masar-hero">
         <div className="masar-shell">
           <div className="masar-top">
-            <Link to="/">← Portfolio</Link>
             <span>PROJECT DOSSIER / MASAR</span>
           </div>
           <div className="masar-hero-layout">
@@ -183,14 +205,20 @@ export function MasarCustomPreview({
               <span>01 / AUTHENTIC PRODUCT SCREEN</span>
               <button
                 type="button"
-                onClick={() =>
-                  editor ? editor.select("media.cover") : expand(m.hero, "MASAR dashboard")
+                onClick={(event) =>
+                  editor
+                    ? editor.select("media.cover")
+                    : expand(
+                        event.currentTarget.querySelector("img")?.currentSrc || m.hero,
+                        "MASAR dashboard",
+                      )
                 }
                 aria-label="Enlarge MASAR dashboard"
               >
                 {m.hero ? (
-                  <img
+                  <SafeImage
                     src={m.hero}
+                    fallbackSrc={defaultMedia.hero}
                     alt="Authentic MASAR dashboard"
                     fetchPriority="high"
                     width={1920}
@@ -477,8 +505,9 @@ export function MasarCustomPreview({
             </div>
             <div className="masar-compare-images">
               {m.before ? (
-                <img
+                <SafeImage
                   src={m.before}
+                  fallbackSrc={defaultMedia.before}
                   alt="Approval navigation before correction"
                   loading="lazy"
                   width={1920}
@@ -491,8 +520,9 @@ export function MasarCustomPreview({
               )}
               <div style={{ clipPath: `inset(0 0 0 ${split}%)` }}>
                 {m.after ? (
-                  <img
+                  <SafeImage
                     src={m.after}
+                    fallbackSrc={defaultMedia.after}
                     alt="Approval navigation after correction"
                     loading="lazy"
                     width={1920}
@@ -527,8 +557,9 @@ export function MasarCustomPreview({
             <figure>
               <div>
                 {m.before ? (
-                  <img
+                  <SafeImage
                     src={m.before}
+                    fallbackSrc={defaultMedia.before}
                     alt="Original approval actions without View Request"
                     loading="lazy"
                   />
@@ -547,8 +578,9 @@ export function MasarCustomPreview({
             <figure>
               <div>
                 {m.after ? (
-                  <img
+                  <SafeImage
                     src={m.after}
+                    fallbackSrc={defaultMedia.after}
                     alt="Updated approval row with View Request action"
                     loading="lazy"
                   />
@@ -615,18 +647,23 @@ export function MasarCustomPreview({
           <div className="masar-module" role="region" aria-label={module.name}>
             <button
               type="button"
-              onClick={() =>
+              onClick={(event) =>
                 editor
                   ? editor.select(`media.gallery.${moduleIndex}`)
-                  : expand(moduleImage(moduleIndex), module.alt)
+                  : expand(
+                      event.currentTarget.querySelector("img")?.currentSrc ||
+                        moduleImage(moduleIndex),
+                      module.alt,
+                    )
               }
               aria-label={
                 editor ? `Edit ${module.name} screenshot` : `Enlarge ${module.name} screenshot`
               }
             >
               {moduleImage(moduleIndex) ? (
-                <img
+                <SafeImage
                   src={moduleImage(moduleIndex)}
+                  fallbackSrc={masarModuleImages[moduleIndex]}
                   alt={
                     c.mediaAssignments?.gallery?.[moduleIndex]
                       ? project?.media.gallery?.[moduleIndex]?.alt || module.alt
