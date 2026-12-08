@@ -127,7 +127,14 @@ export const projects: Project[] = [
     contribution: ["Information architecture", "Systems design", "Interface design"],
     atmosphere: "operational",
     featured: true,
-    media: {},
+    media: {
+      cover: {
+        id: "meridian-control-tower-cover",
+        type: "image",
+        url: "/meridian/01-operations/control-tower.png",
+        alt: "MERIDIAN operations Control Tower",
+      },
+    },
     caseStudy: {},
   },
   {

@@ -260,10 +260,18 @@ export function SelectedWork() {
   const contentRepository = usePublicContent();
   const publishedProjects = contentRepository.getProjects();
   const meridianFallback = localProjects.find((project) => project.slug === "meridian");
-  const projects =
-    publishedProjects.some((project) => project.slug === "meridian") || !meridianFallback
-      ? publishedProjects
-      : [...publishedProjects, meridianFallback].sort((a, b) => a.order - b.order);
+  const publishedMeridian = publishedProjects.find((project) => project.slug === "meridian");
+  const projects = publishedMeridian
+    ? publishedProjects.map((project) =>
+        project.slug === "meridian" &&
+        !project.media.cover?.url &&
+        meridianFallback?.media.cover
+          ? { ...project, media: { ...project.media, cover: meridianFallback.media.cover } }
+          : project,
+      )
+    : meridianFallback
+      ? [...publishedProjects, meridianFallback].sort((a, b) => a.order - b.order)
+      : publishedProjects;
   const content = contentRepository.getHomepageContent().selectedWork;
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-0 bg-obsidian">
