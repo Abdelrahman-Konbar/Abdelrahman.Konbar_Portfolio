@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { ArchitecturalField, ClinicalField, OperationalField } from "../components/Atmospheres";
 import { MediaPlaceholder } from "../components/MediaPlaceholder";
 import { Arrow, LineReveal, MonoLabel, Reveal, SectionTag } from "../components/ui";
-import { type Project } from "../data/projects";
+import { projects as localProjects, type Project } from "../data/projects";
 import { usePublicContent } from "../content/publicContent";
 import { Link } from "../lib/router";
 
@@ -258,7 +258,12 @@ function CompactProject({ project }: { project: Project }) {
 
 export function SelectedWork() {
   const contentRepository = usePublicContent();
-  const projects = contentRepository.getProjects();
+  const publishedProjects = contentRepository.getProjects();
+  const meridianFallback = localProjects.find((project) => project.slug === "meridian");
+  const projects =
+    publishedProjects.some((project) => project.slug === "meridian") || !meridianFallback
+      ? publishedProjects
+      : [...publishedProjects, meridianFallback].sort((a, b) => a.order - b.order);
   const content = contentRepository.getHomepageContent().selectedWork;
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-0 bg-obsidian">

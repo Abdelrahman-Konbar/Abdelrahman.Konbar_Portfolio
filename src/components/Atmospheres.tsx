@@ -18,7 +18,7 @@ export function ArchitecturalField() {
 }
 
 /** MERIDIAN — operational: slowly turning meridian lines in a dark field. */
-export function OperationalField() {
+export function OperationalField({ slowOrbit = false }: { slowOrbit?: boolean }) {
   const reduce = useReducedMotion()
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -28,8 +28,8 @@ export function OperationalField() {
       />
       <motion.svg
         viewBox="0 0 800 800"
-        className="absolute -right-[15%] top-1/2 size-[110vmin] -translate-y-1/2 text-iris"
-        animate={reduce ? undefined : { rotate: 360 }}
+        className={`absolute -right-[15%] top-1/2 size-[110vmin] -translate-y-1/2 text-iris${slowOrbit ? ' meridian-slow-orbit' : ''}`}
+        animate={reduce || slowOrbit ? undefined : { rotate: 360 }}
         transition={{ duration: 160, ease: 'linear', repeat: Infinity }}
       >
         {[60, 130, 200, 270, 340, 390].map((rx, i) => (

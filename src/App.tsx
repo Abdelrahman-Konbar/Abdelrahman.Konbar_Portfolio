@@ -17,6 +17,9 @@ import type { Project } from "./data/projects";
 const MasarCustomPreview = lazy(() =>
   import("./pages/MasarCustomPreview").then((module) => ({ default: module.MasarCustomPreview })),
 );
+const MeridianCustomPreview = lazy(() =>
+  import("./pages/MeridianCustomPreview").then((module) => ({ default: module.MeridianCustomPreview })),
+);
 
 // Keep the private application out of the public portfolio bundle.
 const Admin = lazy(() => import("./pages/Admin").then((module) => ({ default: module.Admin })));
@@ -113,6 +116,16 @@ function resolve(path: string, getProjectBySlug: (slug: string) => Project | und
       admin: false,
     };
   if (route.kind === "caseStudy") {
+    if (route.slug === "meridian")
+      return {
+        key: "work-meridian",
+        node: (
+          <Suspense fallback={<div role="status">Loading MERIDIAN case study…</div>}>
+            <MeridianCustomPreview />
+          </Suspense>
+        ),
+        admin: false,
+      };
     const project = getProjectBySlug(route.slug);
     if (project?.id === "project-masar" && project.caseStudy.customMasar)
       return {
