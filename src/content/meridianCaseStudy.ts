@@ -323,3 +323,16 @@ export const meridianJourney = [
     meridianAssets.driver,
   ],
 ] as const;
+
+/** Owner-reported research account; participant records were not independently audited. */
+export const meridianResearch = {
+  title: "From Operational Discovery to Human Validation",
+  methodology: "Research findings and timings are based on owner-reported session records. Original participant-level records are privately retained and were not independently reviewed for this case study.",
+  discover: "Before designing MERIDIAN, I spoke with people working in logistics and studied how operational work moved between customers, Operations, Warehouse, Carriers, and Drivers. Competitor analysis then helped me set role-specific information priorities around shipment state, exception responsibility, preparation, handover, and delivery evidence.",
+  validate: "Seven people evaluated the first working demo independently: six logistics professionals and one customer testing the Customer portal. All seven were reported to have completed their assigned scenario activities without researcher assistance. The reported average rating was 9.0/10, with an average first-round scenario duration of approximately 05:28.",
+  findImprove: "The clearest issue appeared in Operations: people could complete the scenario, but sometimes hesitated before choosing the next action across multiple operational states. I treated this as an information-density and decision-clarity problem, not as a documented task failure. I simplified the Operations interface, clarified states and next actions, and strengthened context continuity between connected portals.",
+  retestSummary: "Across the same three Operations participants, mean recorded duration moved from approximately 07:38 to 05:37: a 26.4% reduction in this owner-reported first/second-round comparison.",
+  limitation: "The shorter retest durations are a measured difference, not proof that the interface change alone caused the improvement. Repeated exposure and familiarity may have contributed; three retested participants do not establish statistical significance or generalizability.",
+  participants: [["P01", "Operations", "08:23", "8/10"], ["P02", "Operations", "06:50", "7.5/10"], ["P03", "Warehouse", "04:20", "9.5/10"], ["P04", "Carrier", "05:40", "10/10"], ["P05", "Driver", "03:10", "10/10"], ["P06", "Operations", "07:40", "8/10"], ["P07", "Customer", "02:15", "10/10"]],
+  retest: [["P01", "08:23", "06:05"], ["P02", "06:50", "04:35"], ["P06", "07:40", "06:10"]],
+} as const;

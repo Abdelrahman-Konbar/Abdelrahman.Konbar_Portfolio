@@ -9,6 +9,7 @@ import {
   meridianJourney,
   meridianRoles,
   meridianSystemComparisons,
+  meridianResearch,
   resolveMeridianDecisionNotes,
   type MeridianRole,
 } from "../content/meridianCaseStudy";
@@ -152,6 +153,13 @@ export function MeridianCustomPreview() {
               <p className="meridian-domain-footnote">This model follows the source schema: Order → Shipment; Shipment ↔ Trip through TripShipment; Trip → Stops and Assignments; PreparationTask → Shipment; Handover → Trip; DeliveryAttempt → optional POD. Exceptions may reference shipment, trip, or stop records.</p>
             </div>
           </SceneFrame>
+          <div className="meridian-research" id="meridian-research">
+            <div className="meridian-research-heading"><div><p className="meridian-kicker">DISCOVERY → VALIDATION</p><h3>{meridianResearch.title}</h3></div></div>
+            <div className="meridian-research-steps"><article><span>A / DISCOVER</span><p>{meridianResearch.discover}</p></article><article><span>B / VALIDATE</span><p>{meridianResearch.validate}</p><div className="meridian-research-metrics"><b>07 <small>participants</small></b><b>06 + 01 <small>logistics + customer</small></b><b>9.0/10 <small>average rating</small></b><b>~05:28 <small>first-round mean</small></b></div></article><article><span>C / FIND &amp; IMPROVE</span><p>{meridianResearch.findImprove}</p></article></div>
+            <div className="meridian-research-retest"><div><span className="meridian-kicker">D / RETEST</span><h4>Operations workflows became faster on retest.</h4><p>{meridianResearch.retestSummary}</p><strong>26.4%</strong><small>lower mean recorded duration</small></div><div className="meridian-research-table"><table><caption>Owner-reported Operations retest durations</caption><thead><tr><th>Participant</th><th>Before</th><th>After</th></tr></thead><tbody>{meridianResearch.retest.map(([id, before, after]) => <tr key={id}><th scope="row">{id}</th><td>{before}</td><td>{after}</td></tr>)}</tbody></table></div></div>
+            <p className="meridian-research-limit"><span>{meridianResearch.methodology}</span> {meridianResearch.limitation}</p>
+            <details className="meridian-research-participants"><summary>View participant-level results <span aria-hidden="true">＋</span></summary><table><thead><tr><th>Participant</th><th>Portal</th><th>Duration</th><th>Rating</th></tr></thead><tbody>{meridianResearch.participants.map(([id, portal, duration, rating]) => <tr key={id}><th scope="row">{id}</th><td>{portal}</td><td>{duration}</td><td>{rating}</td></tr>)}</tbody></table></details>
+          </div>
           <SceneFrame id="scene-02" number="02" eyebrow="THE SHIPMENT JOURNEY" title={<>Follow the<br/><em>invisible thread.</em></>} intro="One verified synthetic shipment moves through five working contexts. Explore the same operational reality from each responsibility." className="scene-journey">
             <div className="meridian-journey-navigation">
               <RouteLine active={stage}/>
