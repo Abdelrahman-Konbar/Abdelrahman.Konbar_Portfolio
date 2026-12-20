@@ -88,7 +88,7 @@ function FeaturedProject({ project }: { project: Project }) {
             <MonoLabel>{project.category}</MonoLabel>
           </div>
           <MonoLabel className={`rounded-full border px-3 py-1 ${t.chip}`}>
-            {project.slug === "lumayn" ? "Independent concept" : "Case study in progress"}
+            {project.slug === "lumayn" ? "Independent concept" : ["masar", "meridian"].includes(project.slug) ? "Case Study" : "Case study in progress"}
           </MonoLabel>
         </div>
 
@@ -157,8 +157,8 @@ function FeaturedProject({ project }: { project: Project }) {
                   alt={`${project.name} product overview`}
                   label={`${project.name} — cover visual`}
                   tone={t.media}
-                  ratio={project.slug === "lumayn" ? "1902 / 1089" : "16 / 11"}
-                  className="rounded-2xl transition-transform duration-700 group-hover:scale-[1.03]"
+                  ratio={["masar", "meridian"].includes(project.slug) ? "auto" : project.slug === "lumayn" ? "1902 / 1089" : "16 / 11"}
+                  className={`rounded-2xl transition-transform duration-700 ${["masar", "meridian"].includes(project.slug) ? "group-hover:scale-[0.985]" : "group-hover:scale-[1.03]"}`}
                 />
               </div>
             </Link>
