@@ -6,6 +6,7 @@ import { Arrow, LineReveal, MonoLabel, Reveal, SectionTag } from "../components/
 import { projects as localProjects, type Project } from "../data/projects";
 import { usePublicContent } from "../content/publicContent";
 import { Link } from "../lib/router";
+import { lumayn } from "../lumayn/project";
 
 const theme = {
   architectural: {
@@ -64,6 +65,9 @@ function FeaturedProject({ project }: { project: Project }) {
       className={`relative isolate overflow-hidden ${t.bg} ${t.text}`}
     >
       <t.Field />
+      {project.slug === "lumayn" && (
+        <Link to="/work/lumayn" aria-label="Open LUMAYN case study" className="absolute inset-0 z-20 rounded-2xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-8px] focus-visible:outline-iris" />
+      )}
       {project.nameAlt && (
         <span
           aria-hidden="true"
@@ -79,12 +83,12 @@ function FeaturedProject({ project }: { project: Project }) {
           className={`flex flex-wrap items-center justify-between gap-4 border-b pb-5 ${t.rule}`}
         >
           <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${t.muted}`}>
-            <MonoLabel className={t.text}>{project.index} / 03</MonoLabel>
+            <MonoLabel className={t.text}>{project.index} / {project.slug === "lumayn" ? "04" : "03"}</MonoLabel>
             <MonoLabel>{project.kind}</MonoLabel>
             <MonoLabel>{project.category}</MonoLabel>
           </div>
           <MonoLabel className={`rounded-full border px-3 py-1 ${t.chip}`}>
-            Case study in progress
+            {project.slug === "lumayn" ? "Independent concept" : "Case study in progress"}
           </MonoLabel>
         </div>
 
@@ -153,7 +157,7 @@ function FeaturedProject({ project }: { project: Project }) {
                   alt={`${project.name} product overview`}
                   label={`${project.name} — cover visual`}
                   tone={t.media}
-                  ratio="16 / 11"
+                  ratio={project.slug === "lumayn" ? "1902 / 1089" : "16 / 11"}
                   className="rounded-2xl transition-transform duration-700 group-hover:scale-[1.03]"
                 />
               </div>
@@ -183,7 +187,7 @@ function CompactProject({ project }: { project: Project }) {
             <MonoLabel>{project.category}</MonoLabel>
           </div>
           <MonoLabel className={`rounded-full border bg-white px-3 py-1 ${t.chip}`}>
-            Case study in progress
+            {project.slug === "lumayn" ? "Independent concept" : "Case study in progress"}
           </MonoLabel>
         </div>
 
@@ -261,7 +265,7 @@ export function SelectedWork() {
   const publishedProjects = contentRepository.getProjects();
   const meridianFallback = localProjects.find((project) => project.slug === "meridian");
   const publishedMeridian = publishedProjects.find((project) => project.slug === "meridian");
-  const projects = publishedMeridian
+  const baseProjects = publishedMeridian
     ? publishedProjects.map((project) =>
         project.slug === "meridian" &&
         !project.media.cover?.url &&
@@ -272,6 +276,10 @@ export function SelectedWork() {
     : meridianFallback
       ? [...publishedProjects, meridianFallback].sort((a, b) => a.order - b.order)
       : publishedProjects;
+  const existing = baseProjects.filter((p) => p.slug !== "lumayn");
+  const meridianIndex = existing.findIndex((p) => p.slug === "meridian");
+  const projects = [...existing];
+  projects.splice(meridianIndex >= 0 ? meridianIndex + 1 : projects.length, 0, lumayn);
   const content = contentRepository.getHomepageContent().selectedWork;
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-0 bg-obsidian">

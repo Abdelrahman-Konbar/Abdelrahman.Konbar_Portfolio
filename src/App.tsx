@@ -14,6 +14,7 @@ import { Home } from "./pages/Home";
 import { Resume } from "./pages/Resume";
 import { Contact, Footer } from "./sections/Contact";
 import type { Project } from "./data/projects";
+const Lumayn = lazy(() => import("./lumayn/Lumayn"));
 const MasarCustomPreview = lazy(() =>
   import("./pages/MasarCustomPreview").then((module) => ({ default: module.MasarCustomPreview })),
 );
@@ -116,6 +117,7 @@ function resolve(path: string, getProjectBySlug: (slug: string) => Project | und
       admin: false,
     };
   if (route.kind === "caseStudy") {
+    if (route.slug === "lumayn") return { key: "work-lumayn", node: <Suspense fallback={<div role="status">Loading LUMAYN...</div>}><Lumayn /></Suspense>, admin: false };
     if (route.slug === "meridian")
       return {
         key: "work-meridian",

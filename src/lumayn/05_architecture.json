@@ -1,0 +1,274 @@
+{
+  "groups": [
+    {
+      "id": "discover",
+      "label": "Discover",
+      "routes": [
+        {
+          "id": "R01",
+          "label": "Home",
+          "path": "/",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R02",
+          "label": "Treatments",
+          "path": "/treatments",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R03",
+          "label": "Treatment family",
+          "path": "/treatments/:family",
+          "instancesPerLocale": 6
+        },
+        {
+          "id": "R04",
+          "label": "Treatment detail",
+          "path": "/treatments/:family/:service",
+          "instancesPerLocale": 18
+        },
+        {
+          "id": "R05",
+          "label": "Find Care",
+          "path": "/find-care",
+          "instancesPerLocale": 1
+        }
+      ]
+    },
+    {
+      "id": "evaluate",
+      "label": "Evaluate",
+      "routes": [
+        {
+          "id": "R06",
+          "label": "Doctors",
+          "path": "/doctors",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R07",
+          "label": "Doctor profile",
+          "path": "/doctors/:doctor",
+          "instancesPerLocale": 6
+        },
+        {
+          "id": "R08",
+          "label": "Pricing",
+          "path": "/pricing",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R09",
+          "label": "Insurance & Payment",
+          "path": "/insurance",
+          "instancesPerLocale": 1
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare",
+      "routes": [
+        {
+          "id": "R10",
+          "label": "Patient Guide",
+          "path": "/guide",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R11",
+          "label": "First Visit & Comfort",
+          "path": "/guide/first-visit",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R12",
+          "label": "Aftercare",
+          "path": "/guide/aftercare",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R13",
+          "label": "Aftercare article",
+          "path": "/guide/aftercare/:article",
+          "instancesPerLocale": 3
+        }
+      ]
+    },
+    {
+      "id": "act",
+      "label": "Act & Trust",
+      "routes": [
+        {
+          "id": "R14",
+          "label": "About",
+          "path": "/about",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R15",
+          "label": "Contact",
+          "path": "/contact",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R16",
+          "label": "Urgent information",
+          "path": "/urgent",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R17",
+          "label": "Appointment request",
+          "path": "/appointment",
+          "instancesPerLocale": 1
+        },
+        {
+          "id": "R18",
+          "label": "Privacy",
+          "path": "/privacy",
+          "instancesPerLocale": 1
+        }
+      ]
+    }
+  ],
+  "families": [
+    {
+      "id": "general",
+      "label": "General & Preventive",
+      "path": "/treatments/general",
+      "services": [
+        {
+          "id": "check-up",
+          "path": "/treatments/general/check-up"
+        },
+        {
+          "id": "cleaning",
+          "path": "/treatments/general/cleaning"
+        },
+        {
+          "id": "fillings",
+          "path": "/treatments/general/fillings"
+        }
+      ]
+    },
+    {
+      "id": "cosmetic",
+      "label": "Cosmetic",
+      "path": "/treatments/cosmetic",
+      "services": [
+        {
+          "id": "whitening",
+          "path": "/treatments/cosmetic/whitening"
+        },
+        {
+          "id": "veneers",
+          "path": "/treatments/cosmetic/veneers"
+        },
+        {
+          "id": "smile-consultation",
+          "path": "/treatments/cosmetic/smile-consultation"
+        }
+      ]
+    },
+    {
+      "id": "orthodontics",
+      "label": "Orthodontics",
+      "path": "/treatments/orthodontics",
+      "services": [
+        {
+          "id": "braces",
+          "path": "/treatments/orthodontics/braces"
+        },
+        {
+          "id": "clear-aligners",
+          "path": "/treatments/orthodontics/clear-aligners"
+        },
+        {
+          "id": "orthodontic-assessment",
+          "path": "/treatments/orthodontics/orthodontic-assessment"
+        }
+      ]
+    },
+    {
+      "id": "restorative",
+      "label": "Restorative",
+      "path": "/treatments/restorative",
+      "services": [
+        {
+          "id": "crowns",
+          "path": "/treatments/restorative/crowns"
+        },
+        {
+          "id": "bridges",
+          "path": "/treatments/restorative/bridges"
+        },
+        {
+          "id": "root-canal",
+          "path": "/treatments/restorative/root-canal"
+        }
+      ]
+    },
+    {
+      "id": "implants",
+      "label": "Implants & Oral Surgery",
+      "path": "/treatments/implants",
+      "services": [
+        {
+          "id": "implant-consultation",
+          "path": "/treatments/implants/implant-consultation"
+        },
+        {
+          "id": "extraction",
+          "path": "/treatments/implants/extraction"
+        },
+        {
+          "id": "wisdom-tooth-consultation",
+          "path": "/treatments/implants/wisdom-tooth-consultation"
+        }
+      ]
+    },
+    {
+      "id": "pediatric",
+      "label": "Pediatric",
+      "path": "/treatments/pediatric",
+      "services": [
+        {
+          "id": "first-child-visit",
+          "path": "/treatments/pediatric/first-child-visit"
+        },
+        {
+          "id": "child-preventive-care",
+          "path": "/treatments/pediatric/child-preventive-care"
+        },
+        {
+          "id": "child-restorative-care",
+          "path": "/treatments/pediatric/child-restorative-care"
+        }
+      ]
+    }
+  ],
+  "doctorIds": [
+    "noura-almansoori",
+    "arjun-mehta",
+    "layla-haddad",
+    "karim-fawzy",
+    "maria-santos",
+    "daniel-okafor"
+  ],
+  "counts": {
+    "templates": 18,
+    "instancesPerLocale": 47,
+    "locales": 2,
+    "routeInstances": 94,
+    "historicalAuditCombinations": 188
+  },
+  "pathFormat": "https://lumayn-dental-demo.vercel.app/#/{locale}{path}",
+  "note": "Current route patterns, care/doctor/article IDs checked against GitHub outreach-demo. A route template is not a distinct content page. Original sitemap is planning evidence.",
+  "articleIds": [
+    "understanding-instructions",
+    "follow-up-planning",
+    "preparing-questions"
+  ]
+}

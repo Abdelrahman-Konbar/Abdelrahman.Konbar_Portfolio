@@ -1,0 +1,40 @@
+{
+  "evidenceStatus": "Research-informed proto-personas and future-state design hypotheses, not primary interviews or measured behavior.",
+  "personas": [
+    {"id":"professional","label":"Time-conscious professional","job":"Help me understand my options and request a suitable visit around work without unnecessary calls.","priorities":["Relevant service","Cost basis and coverage","Flexible request"],"primaryJourney":"UJ-01","flows":["F01_Treatment_Discovery","F03_Cost_and_Coverage","F04_Appointment_Request"]},
+    {"id":"family","label":"Family care coordinator","job":"Help me understand a child's visit and find an appropriate specialty so I can decide confidently.","priorities":["Pediatric care","Language preference","Preparation"],"primaryJourney":"UJ-02","flows":["F01_Treatment_Discovery","F02_Doctor_Discovery","F06_Visit_Preparation","F07_Locale_Switch"]},
+    {"id":"smile","label":"Smile-focused decision maker","job":"Help me understand options and cost factors before discussing a plan with a clinician.","priorities":["Service understanding","Assessment context","No pressure"],"primaryJourney":"UJ-03","flows":["F01_Treatment_Discovery","F03_Cost_and_Coverage","F04_Appointment_Request"]},
+    {"id":"urgent","label":"Urgent-care visitor","job":"Help me find a suitable information pathway quickly without navigating unrelated marketing content.","priorities":["Immediate orientation","Distinct urgent access","Clear demo limits"],"primaryJourney":"UJ-04","flows":["F05_Urgent_Access"]}
+  ],
+  "journeys": [
+    {"id":"UJ-01","title":"Routine care around work","stages":[
+      {"stage":"Discover","friction":"May not know the treatment name","response":"Direct appointment CTA or guided care"},
+      {"stage":"Understand","friction":"Which service should I explore?","response":"Informational categories and plain-language details"},
+      {"stage":"Evaluate","friction":"Cost and coverage uncertainty","response":"Price basis and coverage guidance"},
+      {"stage":"Decide","friction":"Time and clinician preference","response":"Optional doctor, flexible day and time"},
+      {"stage":"Request","friction":"Long forms and unclear status","response":"Three-step sample request with explicit review"},
+      {"stage":"Prepare","friction":"What happens after sending?","response":"Demo outcome and first-visit guide"}]},
+    {"id":"UJ-02","title":"Arrange a child's visit","stages":[
+      {"stage":"Discover","friction":"Does the clinic cater for children?","response":"Dedicated pediatric family"},
+      {"stage":"Understand","friction":"Unclear first visit","response":"Service detail and first-visit guide"},
+      {"stage":"Build trust","friction":"Language and suitable specialty","response":"Doctor specialty and language filtering"},
+      {"stage":"Evaluate","friction":"Cost and coverage","response":"Cost-basis and insurer-question guidance"},
+      {"stage":"Request","friction":"Excessive dependent data","response":"Pediatric service and adult sample contact"},
+      {"stage":"Prepare","friction":"What should I discuss?","response":"General preparation content"}]},
+    {"id":"UJ-03","title":"Explore cosmetic care","stages":[
+      {"stage":"Discover","friction":"Unsure of options","response":"Cosmetic family and Find Care"},
+      {"stage":"Compare","friction":"Concern about outcomes and complexity","response":"Plain-language service descriptions"},
+      {"stage":"Evaluate","friction":"Doctor credibility and price basis","response":"Profile and assessment context"},
+      {"stage":"Consider","friction":"Pressure or anxiety","response":"Comfort guidance and non-pressured next step"},
+      {"stage":"Request","friction":"Does a request commit to treatment?","response":"Editable simulated consultation with explicit limits"}]},
+    {"id":"UJ-04","title":"Find urgent information","stages":[
+      {"stage":"Notice","friction":"Long browsing journey","response":"Direct urgent utility route"},
+      {"stage":"Understand","friction":"Unclear site capability","response":"Distinct information pathway and demo boundary"},
+      {"stage":"Act","friction":"Expectation of immediate help","response":"No simulated clinical assistance; non-urgent demo request is optional"}]},
+    {"id":"UJ-05","title":"Prepare or follow up","stages":[
+      {"stage":"Orient","friction":"What happens before a visit?","response":"Patient guide to first-visit content"},
+      {"stage":"Reassure","friction":"Concern about losing control","response":"Questions and comfort guidance"},
+      {"stage":"Follow up","friction":"Which information applies?","response":"General aftercare index and article; individual clinician instructions take precedence"},
+      {"stage":"Act","friction":"Need another contact point","response":"Contact information path or simulated request"}]}
+  ]
+}

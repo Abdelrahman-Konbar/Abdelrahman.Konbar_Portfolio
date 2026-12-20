@@ -1,0 +1,1219 @@
+{
+  "schemaVersion": 1,
+  "locale": "en",
+  "demoBase": "https://lumayn-dental-demo.vercel.app/#/en",
+  "defaultFlow": "F04_Appointment_Request",
+  "notes": "Implementation-aligned editorial graph derived from the original Batch 02 flows, source inspection and prior audit. Nodes are explanations, not proof that a behavior was fixed. Scenario traversal is a self-contained case-study visualizer, not patient data collection.",
+  "flows": [
+    {
+      "id": "F01_Treatment_Discovery",
+      "title": "Treatment discovery",
+      "goal": "Find a relevant service or start a general consultation.",
+      "designRationale": "Multiple entry points respect visitors who know what they want and those who do not know clinical terminology.",
+      "nodes": [
+        {
+          "id": "home",
+          "label": "Explore care",
+          "kind": "entry",
+          "detail": "Home offers both a direct visit request and guided exploration.",
+          "route": "/"
+        },
+        {
+          "id": "catalogue",
+          "label": "Browse care families",
+          "kind": "screen",
+          "detail": "Six families and searchable treatment entries.",
+          "route": "/treatments"
+        },
+        {
+          "id": "guided",
+          "label": "Choose who and goal",
+          "kind": "screen",
+          "detail": "Nonclinical guided browsing, not a diagnosis.",
+          "route": "/find-care"
+        },
+        {
+          "id": "results",
+          "label": "Relevant categories",
+          "kind": "screen",
+          "detail": "Present informational family/service links; allow reset.",
+          "route": "/find-care"
+        },
+        {
+          "id": "family",
+          "label": "Explore a family",
+          "kind": "screen",
+          "detail": "Group related services.",
+          "route": "/treatments/cosmetic"
+        },
+        {
+          "id": "detail",
+          "label": "Understand a service",
+          "kind": "screen",
+          "detail": "Plain-language context, related clinicians, cost basis and visit action.",
+          "route": "/treatments/cosmetic/whitening"
+        },
+        {
+          "id": "general",
+          "label": "General consultation",
+          "kind": "outcome",
+          "detail": "An explicit path without knowing the treatment name.",
+          "route": "/appointment?service=general-consultation"
+        },
+        {
+          "id": "request",
+          "label": "Request with service context",
+          "kind": "outcome",
+          "detail": "Service may be preselected on fresh entry; remain editable.",
+          "route": "/appointment?service=whitening"
+        }
+      ],
+      "edges": [
+        {
+          "id": "home--catalogue",
+          "source": "home",
+          "target": "catalogue",
+          "scenarios": [
+            "direct"
+          ]
+        },
+        {
+          "id": "catalogue--family",
+          "source": "catalogue",
+          "target": "family",
+          "scenarios": [
+            "direct"
+          ]
+        },
+        {
+          "id": "family--detail",
+          "source": "family",
+          "target": "detail",
+          "scenarios": [
+            "direct"
+          ]
+        },
+        {
+          "id": "detail--request",
+          "source": "detail",
+          "target": "request",
+          "scenarios": [
+            "direct",
+            "guided"
+          ]
+        },
+        {
+          "id": "home--guided",
+          "source": "home",
+          "target": "guided",
+          "scenarios": [
+            "guided",
+            "general"
+          ]
+        },
+        {
+          "id": "guided--results",
+          "source": "guided",
+          "target": "results",
+          "scenarios": [
+            "guided"
+          ]
+        },
+        {
+          "id": "results--detail",
+          "source": "results",
+          "target": "detail",
+          "scenarios": [
+            "guided"
+          ]
+        },
+        {
+          "id": "guided--general",
+          "source": "guided",
+          "target": "general",
+          "scenarios": [
+            "general"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "direct",
+          "label": "Know the treatment",
+          "path": [
+            "home",
+            "catalogue",
+            "family",
+            "detail",
+            "request"
+          ],
+          "explanation": "Avoid a mandatory guided quiz."
+        },
+        {
+          "id": "guided",
+          "label": "Unsure where to start",
+          "path": [
+            "home",
+            "guided",
+            "results",
+            "detail",
+            "request"
+          ],
+          "explanation": "Goal-based browsing bridges everyday language and service taxonomy."
+        },
+        {
+          "id": "general",
+          "label": "Skip discovery",
+          "path": [
+            "home",
+            "guided",
+            "general"
+          ],
+          "explanation": "Uncertainty is not a blocker to contacting a clinic."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F01_Treatment_Discovery.svg"
+    },
+    {
+      "id": "F02_Doctor_Discovery",
+      "title": "Doctor discovery",
+      "goal": "Explore a suitable clinician preference, or continue without one.",
+      "designRationale": "Doctor choice supports confidence without becoming a compulsory decision.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Directory or service page",
+          "kind": "entry",
+          "detail": "Enter directly or through service context.",
+          "route": "/doctors"
+        },
+        {
+          "id": "filter",
+          "label": "Filter specialty / language",
+          "kind": "screen",
+          "detail": "Narrow the fictional clinician catalogue.",
+          "route": "/doctors"
+        },
+        {
+          "id": "matches",
+          "label": "Review matching clinicians",
+          "kind": "screen",
+          "detail": "Show relevant profile choices.",
+          "route": "/doctors"
+        },
+        {
+          "id": "empty",
+          "label": "No matching clinicians",
+          "kind": "recovery",
+          "detail": "Reset filters or continue without choosing a doctor.",
+          "route": "/doctors"
+        },
+        {
+          "id": "profile",
+          "label": "Inspect a profile",
+          "kind": "screen",
+          "detail": "Specialty, language and related care; identities are fictional.",
+          "route": "/doctors/noura-almansoori"
+        },
+        {
+          "id": "request",
+          "label": "Request with preference",
+          "kind": "outcome",
+          "detail": "A valid doctor preference can be passed into the request.",
+          "route": "/appointment"
+        },
+        {
+          "id": "skip",
+          "label": "No doctor preference",
+          "kind": "outcome",
+          "detail": "A doctor is optional.",
+          "route": "/appointment"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--filter",
+          "source": "entry",
+          "target": "filter",
+          "scenarios": [
+            "match",
+            "reset",
+            "skip"
+          ]
+        },
+        {
+          "id": "filter--matches",
+          "source": "filter",
+          "target": "matches",
+          "scenarios": [
+            "match",
+            "reset"
+          ]
+        },
+        {
+          "id": "matches--profile",
+          "source": "matches",
+          "target": "profile",
+          "scenarios": [
+            "match",
+            "reset"
+          ]
+        },
+        {
+          "id": "profile--request",
+          "source": "profile",
+          "target": "request",
+          "scenarios": [
+            "match",
+            "reset"
+          ]
+        },
+        {
+          "id": "filter--empty",
+          "source": "filter",
+          "target": "empty",
+          "scenarios": [
+            "reset",
+            "skip"
+          ]
+        },
+        {
+          "id": "empty--filter",
+          "source": "empty",
+          "target": "filter",
+          "scenarios": [
+            "reset"
+          ]
+        },
+        {
+          "id": "empty--skip",
+          "source": "empty",
+          "target": "skip",
+          "scenarios": [
+            "skip"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "match",
+          "label": "Find a clinician",
+          "path": [
+            "entry",
+            "filter",
+            "matches",
+            "profile",
+            "request"
+          ],
+          "explanation": "Inform choice with useful profile context."
+        },
+        {
+          "id": "reset",
+          "label": "No matching result",
+          "path": [
+            "entry",
+            "filter",
+            "empty",
+            "filter",
+            "matches",
+            "profile",
+            "request"
+          ],
+          "explanation": "Reset avoids a dead end."
+        },
+        {
+          "id": "skip",
+          "label": "Continue without one",
+          "path": [
+            "entry",
+            "filter",
+            "empty",
+            "skip"
+          ],
+          "explanation": "Do not force a clinician choice."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F02_Doctor_Discovery.svg"
+    },
+    {
+      "id": "F03_Cost_and_Coverage",
+      "title": "Cost and coverage",
+      "goal": "Understand the estimate basis and what needs verification.",
+      "designRationale": "Make uncertainty explicit rather than inventing certainty or requesting sensitive insurer information.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Start from a service",
+          "kind": "entry",
+          "detail": "A detail page connects care to cost guidance.",
+          "route": "/treatments/general/check-up"
+        },
+        {
+          "id": "pricing",
+          "label": "Explore cost basis",
+          "kind": "screen",
+          "detail": "Filter by visit, assessment or plan; no fabricated fees.",
+          "route": "/pricing"
+        },
+        {
+          "id": "insurance",
+          "label": "Coverage questions",
+          "kind": "screen",
+          "detail": "Checklist and copyable questions; no live verification.",
+          "route": "/insurance"
+        },
+        {
+          "id": "assess",
+          "label": "Assessment required",
+          "kind": "decision",
+          "detail": "Some costs cannot be determined without assessment.",
+          "route": "/pricing"
+        },
+        {
+          "id": "request",
+          "label": "Request a consultation",
+          "kind": "outcome",
+          "detail": "Proceed with a general or relevant service request.",
+          "route": "/appointment?service=general-consultation"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--pricing",
+          "source": "entry",
+          "target": "pricing",
+          "scenarios": [
+            "price",
+            "coverage"
+          ]
+        },
+        {
+          "id": "pricing--assess",
+          "source": "pricing",
+          "target": "assess",
+          "scenarios": [
+            "price"
+          ]
+        },
+        {
+          "id": "assess--request",
+          "source": "assess",
+          "target": "request",
+          "scenarios": [
+            "price"
+          ]
+        },
+        {
+          "id": "pricing--insurance",
+          "source": "pricing",
+          "target": "insurance",
+          "scenarios": [
+            "coverage"
+          ]
+        },
+        {
+          "id": "insurance--request",
+          "source": "insurance",
+          "target": "request",
+          "scenarios": [
+            "coverage"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "price",
+          "label": "Understand pricing",
+          "path": [
+            "entry",
+            "pricing",
+            "assess",
+            "request"
+          ],
+          "explanation": "Explain how an estimate is determined, not a final quote."
+        },
+        {
+          "id": "coverage",
+          "label": "Understand insurance",
+          "path": [
+            "entry",
+            "pricing",
+            "insurance",
+            "request"
+          ],
+          "explanation": "Guide questions instead of promising coverage."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F03_Cost_and_Coverage.svg"
+    },
+    {
+      "id": "F04_Appointment_Request",
+      "title": "Appointment request",
+      "goal": "Complete a transparent three-step demonstration with recovery.",
+      "designRationale": "The primary conversion contract reduces required decisions, makes preferences editable and never implies real booking.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Request a visit",
+          "kind": "entry",
+          "detail": "Enter from any request CTA or with valid service/doctor context.",
+          "route": "/appointment"
+        },
+        {
+          "id": "preferences",
+          "label": "1 · Preferences",
+          "kind": "screen",
+          "detail": "General consultation or service; optional doctor; preferred day and time including flexible options.",
+          "route": "/appointment"
+        },
+        {
+          "id": "missing",
+          "label": "Missing required preference",
+          "kind": "recovery",
+          "detail": "Inline validation keeps the visitor on the step and focuses the first invalid group.",
+          "route": "/appointment"
+        },
+        {
+          "id": "conflict",
+          "label": "Incompatible doctor",
+          "kind": "recovery",
+          "detail": "Changing service may clear an incompatible doctor and explain the reset.",
+          "route": "/appointment"
+        },
+        {
+          "id": "contact",
+          "label": "2 · Contact",
+          "kind": "screen",
+          "detail": "Choose a fictional adult sample and sample communication method.",
+          "route": "/appointment"
+        },
+        {
+          "id": "review",
+          "label": "3 · Review",
+          "kind": "screen",
+          "detail": "Review or edit selections; acknowledgement required before sending.",
+          "route": "/appointment"
+        },
+        {
+          "id": "submitting",
+          "label": "Simulated submission",
+          "kind": "state",
+          "detail": "Local timer, with duplicate-submit guard. No appointment network endpoint.",
+          "route": "/appointment"
+        },
+        {
+          "id": "failure",
+          "label": "Simulated failure",
+          "kind": "recovery",
+          "detail": "Keep valid selections and allow retry; controlled first failure only.",
+          "route": "/appointment"
+        },
+        {
+          "id": "success",
+          "label": "Demo request received",
+          "kind": "outcome",
+          "detail": "Simulated summary and reference; no clinic contacted or visit confirmed.",
+          "route": "/appointment"
+        },
+        {
+          "id": "prepare",
+          "label": "Prepare or start again",
+          "kind": "outcome",
+          "detail": "First-visit information or a new demo request.",
+          "route": "/guide/first-visit"
+        },
+        {
+          "id": "leave",
+          "label": "Leave confirmation",
+          "kind": "decision",
+          "detail": "Offer to continue editing or discard draft. Intended clearing; pending-submit race remains in original code.",
+          "route": "/appointment"
+        },
+        {
+          "id": "discard",
+          "label": "Leave / discard (intended)",
+          "kind": "outcome",
+          "detail": "Return to browsing. Known pending-submit race is not represented as fixed.",
+          "route": "/"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--preferences",
+          "source": "entry",
+          "target": "preferences",
+          "scenarios": [
+            "happy",
+            "validation",
+            "doctor",
+            "edit",
+            "retry",
+            "cancel",
+            "stay"
+          ]
+        },
+        {
+          "id": "preferences--contact",
+          "source": "preferences",
+          "target": "contact",
+          "scenarios": [
+            "happy",
+            "validation",
+            "doctor",
+            "edit",
+            "edit",
+            "retry",
+            "cancel",
+            "stay"
+          ]
+        },
+        {
+          "id": "contact--review",
+          "source": "contact",
+          "target": "review",
+          "scenarios": [
+            "happy",
+            "validation",
+            "doctor",
+            "edit",
+            "edit",
+            "retry",
+            "stay"
+          ]
+        },
+        {
+          "id": "review--submitting",
+          "source": "review",
+          "target": "submitting",
+          "scenarios": [
+            "happy",
+            "validation",
+            "doctor",
+            "edit",
+            "retry",
+            "stay"
+          ]
+        },
+        {
+          "id": "submitting--success",
+          "source": "submitting",
+          "target": "success",
+          "scenarios": [
+            "happy",
+            "validation",
+            "doctor",
+            "edit",
+            "retry",
+            "stay"
+          ]
+        },
+        {
+          "id": "success--prepare",
+          "source": "success",
+          "target": "prepare",
+          "scenarios": [
+            "happy"
+          ]
+        },
+        {
+          "id": "preferences--missing",
+          "source": "preferences",
+          "target": "missing",
+          "scenarios": [
+            "validation"
+          ]
+        },
+        {
+          "id": "missing--preferences",
+          "source": "missing",
+          "target": "preferences",
+          "scenarios": [
+            "validation"
+          ]
+        },
+        {
+          "id": "preferences--conflict",
+          "source": "preferences",
+          "target": "conflict",
+          "scenarios": [
+            "doctor"
+          ]
+        },
+        {
+          "id": "conflict--preferences",
+          "source": "conflict",
+          "target": "preferences",
+          "scenarios": [
+            "doctor"
+          ]
+        },
+        {
+          "id": "review--preferences",
+          "source": "review",
+          "target": "preferences",
+          "scenarios": [
+            "edit"
+          ]
+        },
+        {
+          "id": "submitting--failure",
+          "source": "submitting",
+          "target": "failure",
+          "scenarios": [
+            "retry"
+          ]
+        },
+        {
+          "id": "failure--submitting",
+          "source": "failure",
+          "target": "submitting",
+          "scenarios": [
+            "retry"
+          ]
+        },
+        {
+          "id": "contact--leave",
+          "source": "contact",
+          "target": "leave",
+          "scenarios": [
+            "cancel"
+          ]
+        },
+        {
+          "id": "leave--discard",
+          "source": "leave",
+          "target": "discard",
+          "scenarios": [
+            "cancel"
+          ]
+        },
+        {
+          "id": "preferences--leave",
+          "source": "preferences",
+          "target": "leave",
+          "scenarios": [
+            "stay"
+          ]
+        },
+        {
+          "id": "leave--preferences",
+          "source": "leave",
+          "target": "preferences",
+          "scenarios": [
+            "stay"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "happy",
+          "label": "Successful request",
+          "path": [
+            "entry",
+            "preferences",
+            "contact",
+            "review",
+            "submitting",
+            "success",
+            "prepare"
+          ],
+          "explanation": "Three stages without an account or real personal data."
+        },
+        {
+          "id": "validation",
+          "label": "Correct missing information",
+          "path": [
+            "entry",
+            "preferences",
+            "missing",
+            "preferences",
+            "contact",
+            "review",
+            "submitting",
+            "success"
+          ],
+          "explanation": "Inline errors prevent forward progress until valid."
+        },
+        {
+          "id": "doctor",
+          "label": "Change service and doctor",
+          "path": [
+            "entry",
+            "preferences",
+            "conflict",
+            "preferences",
+            "contact",
+            "review",
+            "submitting",
+            "success"
+          ],
+          "explanation": "Preserve coherent service/doctor context."
+        },
+        {
+          "id": "edit",
+          "label": "Edit before submission",
+          "path": [
+            "entry",
+            "preferences",
+            "contact",
+            "review",
+            "preferences",
+            "contact",
+            "review",
+            "submitting",
+            "success"
+          ],
+          "explanation": "Review is reversible."
+        },
+        {
+          "id": "retry",
+          "label": "Recover from failure",
+          "path": [
+            "entry",
+            "preferences",
+            "contact",
+            "review",
+            "submitting",
+            "failure",
+            "submitting",
+            "success"
+          ],
+          "explanation": "Demonstrate recovery without re-entering information."
+        },
+        {
+          "id": "cancel",
+          "label": "Abandon safely (intent)",
+          "path": [
+            "entry",
+            "preferences",
+            "contact",
+            "leave",
+            "discard"
+          ],
+          "explanation": "Design contract: discard draft; audit identified stale submission callback after leaving during send."
+        },
+        {
+          "id": "stay",
+          "label": "Keep editing",
+          "path": [
+            "entry",
+            "preferences",
+            "leave",
+            "preferences",
+            "contact",
+            "review",
+            "submitting",
+            "success"
+          ],
+          "explanation": "The exit confirmation preserves control."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F04_Appointment_Request.svg"
+    },
+    {
+      "id": "F05_Urgent_Access",
+      "title": "Urgent access",
+      "goal": "Reach distinct urgent information without routine exploration.",
+      "designRationale": "Urgent access must not be treated as a standard acquisition funnel or simulate clinical advice.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Any page",
+          "kind": "entry",
+          "detail": "Urgent care utility link.",
+          "route": "/"
+        },
+        {
+          "id": "urgent",
+          "label": "Urgent dental information",
+          "kind": "screen",
+          "detail": "Separate route and boundaries; no triage quiz.",
+          "route": "/urgent"
+        },
+        {
+          "id": "boundary",
+          "label": "Understand limits",
+          "kind": "outcome",
+          "detail": "The portfolio is not a real clinic or emergency service.",
+          "route": "/urgent"
+        },
+        {
+          "id": "routine",
+          "label": "Routine demo request",
+          "kind": "outcome",
+          "detail": "Non-urgent visitors may choose a simulated request.",
+          "route": "/appointment"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--urgent",
+          "source": "entry",
+          "target": "urgent",
+          "scenarios": [
+            "urgent",
+            "routine"
+          ]
+        },
+        {
+          "id": "urgent--boundary",
+          "source": "urgent",
+          "target": "boundary",
+          "scenarios": [
+            "urgent"
+          ]
+        },
+        {
+          "id": "urgent--routine",
+          "source": "urgent",
+          "target": "routine",
+          "scenarios": [
+            "routine"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "urgent",
+          "label": "Find urgent information",
+          "path": [
+            "entry",
+            "urgent",
+            "boundary"
+          ],
+          "explanation": "No call or external contact is activated in the case-study viewer."
+        },
+        {
+          "id": "routine",
+          "label": "Return to routine care",
+          "path": [
+            "entry",
+            "urgent",
+            "routine"
+          ],
+          "explanation": "Only demonstrate the non-urgent request as a concept."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F05_Urgent_Access.svg"
+    },
+    {
+      "id": "F06_Visit_Preparation",
+      "title": "Visit preparation & aftercare",
+      "goal": "Find appropriate general educational information.",
+      "designRationale": "Make uncertainty before and after a visit part of the product, without pretending to provide personalized care.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Guide or demo outcome",
+          "kind": "entry",
+          "detail": "Enter the education hub or first-visit link.",
+          "route": "/guide"
+        },
+        {
+          "id": "first",
+          "label": "First visit & comfort",
+          "kind": "screen",
+          "detail": "General expectations and questions to discuss.",
+          "route": "/guide/first-visit"
+        },
+        {
+          "id": "aftercare",
+          "label": "Aftercare index",
+          "kind": "screen",
+          "detail": "Browse educational articles.",
+          "route": "/guide/aftercare"
+        },
+        {
+          "id": "article",
+          "label": "Read an article",
+          "kind": "screen",
+          "detail": "General educational article; clinician-specific instructions take precedence.",
+          "route": "/guide/aftercare/understanding-instructions"
+        },
+        {
+          "id": "next",
+          "label": "Next appropriate action",
+          "kind": "outcome",
+          "detail": "Return to guide or request a simulated consultation.",
+          "route": "/appointment?service=general-consultation"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--first",
+          "source": "entry",
+          "target": "first",
+          "scenarios": [
+            "first"
+          ]
+        },
+        {
+          "id": "first--next",
+          "source": "first",
+          "target": "next",
+          "scenarios": [
+            "first"
+          ]
+        },
+        {
+          "id": "entry--aftercare",
+          "source": "entry",
+          "target": "aftercare",
+          "scenarios": [
+            "after"
+          ]
+        },
+        {
+          "id": "aftercare--article",
+          "source": "aftercare",
+          "target": "article",
+          "scenarios": [
+            "after"
+          ]
+        },
+        {
+          "id": "article--next",
+          "source": "article",
+          "target": "next",
+          "scenarios": [
+            "after"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "first",
+          "label": "Prepare for a visit",
+          "path": [
+            "entry",
+            "first",
+            "next"
+          ],
+          "explanation": "Reduce uncertainty about what to ask."
+        },
+        {
+          "id": "after",
+          "label": "Explore aftercare",
+          "path": [
+            "entry",
+            "aftercare",
+            "article",
+            "next"
+          ],
+          "explanation": "Supports informational follow-up without a patient account."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F06_Visit_Preparation.svg"
+    },
+    {
+      "id": "F07_Locale_Switch",
+      "title": "Language switching",
+      "goal": "Move between English and Arabic while staying in the same meaningful context.",
+      "designRationale": "Treat Arabic as a first-class experience with native document direction and shared stable route IDs.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Current page or request",
+          "kind": "entry",
+          "detail": "Start in English or Arabic.",
+          "route": "/appointment"
+        },
+        {
+          "id": "switch",
+          "label": "Switch language",
+          "kind": "action",
+          "detail": "Update the locale rather than restart the journey.",
+          "route": "/appointment"
+        },
+        {
+          "id": "equivalent",
+          "label": "Equivalent localized route",
+          "kind": "screen",
+          "detail": "Preserve valid URL context and in-memory preferences; change lang/dir.",
+          "route": "/appointment"
+        },
+        {
+          "id": "continue",
+          "label": "Continue current task",
+          "kind": "outcome",
+          "detail": "Work in the chosen language. Previously observed untranslated active errors remain a known issue.",
+          "route": "/appointment"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--switch",
+          "source": "entry",
+          "target": "switch",
+          "scenarios": [
+            "locale"
+          ]
+        },
+        {
+          "id": "switch--equivalent",
+          "source": "switch",
+          "target": "equivalent",
+          "scenarios": [
+            "locale"
+          ]
+        },
+        {
+          "id": "equivalent--continue",
+          "source": "equivalent",
+          "target": "continue",
+          "scenarios": [
+            "locale"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "locale",
+          "label": "Switch within a request",
+          "path": [
+            "entry",
+            "switch",
+            "equivalent",
+            "continue"
+          ],
+          "explanation": "The planning contract includes translating active errors; this is not fully verified/fixed in the live implementation."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F07_Locale_Switch.svg"
+    },
+    {
+      "id": "F08_Catalogue_Search",
+      "title": "Catalogue search",
+      "goal": "Find a matching service or recover from an empty result.",
+      "designRationale": "Search complements the family taxonomy without diagnosing a symptom.",
+      "nodes": [
+        {
+          "id": "entry",
+          "label": "Open catalogue",
+          "kind": "entry",
+          "detail": "Browse all six families.",
+          "route": "/treatments"
+        },
+        {
+          "id": "query",
+          "label": "Enter a treatment query",
+          "kind": "action",
+          "detail": "Match public localized service labels.",
+          "route": "/treatments"
+        },
+        {
+          "id": "matches",
+          "label": "Matching services",
+          "kind": "screen",
+          "detail": "Show relevant entries and filters.",
+          "route": "/treatments"
+        },
+        {
+          "id": "empty",
+          "label": "No results",
+          "kind": "recovery",
+          "detail": "Offer reset / alternative browsing.",
+          "route": "/treatments"
+        },
+        {
+          "id": "reset",
+          "label": "Clear search",
+          "kind": "action",
+          "detail": "Restore the catalogue.",
+          "route": "/treatments"
+        },
+        {
+          "id": "detail",
+          "label": "Read service detail",
+          "kind": "outcome",
+          "detail": "Choose a service and review information.",
+          "route": "/treatments/cosmetic/whitening"
+        },
+        {
+          "id": "all",
+          "label": "Browse all services",
+          "kind": "outcome",
+          "detail": "Continue exploring instead of reaching a dead end.",
+          "route": "/treatments"
+        }
+      ],
+      "edges": [
+        {
+          "id": "entry--query",
+          "source": "entry",
+          "target": "query",
+          "scenarios": [
+            "match",
+            "empty"
+          ]
+        },
+        {
+          "id": "query--matches",
+          "source": "query",
+          "target": "matches",
+          "scenarios": [
+            "match"
+          ]
+        },
+        {
+          "id": "matches--detail",
+          "source": "matches",
+          "target": "detail",
+          "scenarios": [
+            "match"
+          ]
+        },
+        {
+          "id": "query--empty",
+          "source": "query",
+          "target": "empty",
+          "scenarios": [
+            "empty"
+          ]
+        },
+        {
+          "id": "empty--reset",
+          "source": "empty",
+          "target": "reset",
+          "scenarios": [
+            "empty"
+          ]
+        },
+        {
+          "id": "reset--all",
+          "source": "reset",
+          "target": "all",
+          "scenarios": [
+            "empty"
+          ]
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "match",
+          "label": "Find a treatment",
+          "path": [
+            "entry",
+            "query",
+            "matches",
+            "detail"
+          ],
+          "explanation": "A whitening search was exercised in the earlier audit."
+        },
+        {
+          "id": "empty",
+          "label": "Recover from empty search",
+          "path": [
+            "entry",
+            "query",
+            "empty",
+            "reset",
+            "all"
+          ],
+          "explanation": "Reset restores all 18 services in the historical check."
+        }
+      ],
+      "originalDiagram": "../assets/flows/F08_Catalogue_Search.svg"
+    }
+  ]
+}
