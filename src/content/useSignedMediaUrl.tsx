@@ -38,9 +38,16 @@ export function useSignedMediaUrl(mediaId?: string): string {
     };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 240_000);
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    window.addEventListener("focus", refreshVisible);
+    document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener("focus", refreshVisible);
+      document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, [mediaId, privateResolve]);
   return url;

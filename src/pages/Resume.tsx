@@ -3,10 +3,13 @@ import { Arrow, LineReveal, MonoLabel, Reveal } from "../components/ui";
 import { usePublicContent } from "../content/publicContent";
 import { Link } from "../lib/router";
 import { siteContent } from "../data/site";
+import { useSignedMediaUrl } from "../content/useSignedMediaUrl";
 
 export function Resume() {
   const contentRepository = usePublicContent();
   const profile = contentRepository.getSiteSettings();
+  const signedResumeUrl = useSignedMediaUrl(profile.resumeMediaId || undefined);
+  const resumeUrl = profile.resumeMediaId ? signedResumeUrl : profile.resumePdfUrl;
   const experience = contentRepository.getExperience();
   const expertise = contentRepository.getExpertise();
   const projects = contentRepository.getProjects();
@@ -26,9 +29,9 @@ export function Resume() {
             Back to portfolio
           </Link>
           <div className="flex flex-wrap gap-2">
-            {profile.resumePdfUrl ? (
+            {resumeUrl ? (
               <a
-                href={profile.resumePdfUrl}
+                href={resumeUrl}
                 download
                 className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[14px] font-medium text-canvas hover:bg-iris hover:text-obsidian"
               >
@@ -132,7 +135,7 @@ export function Resume() {
           </ul>
         </div>
 
-        {!profile.resumePdfUrl && (
+        {!profile.resumeMediaId && !profile.resumePdfUrl && (
           <p className="mt-6 text-[14px] text-ink/50 print:hidden">
             A downloadable PDF version is coming soon. In the meantime, use “Print / save as PDF” or{" "}
             <a

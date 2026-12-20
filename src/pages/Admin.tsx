@@ -12,6 +12,7 @@ import { blockForSave, swapBlockOrder } from "../content/caseStudyPersistence";
 import { caseStudySections, type CaseStudySectionId } from "../content/types";
 import { projects as approvedProjects } from "../data/projects";
 import { supabase } from "../lib/supabase";
+import { ResumeManager } from "../components/ResumeManager";
 
 type Row = Record<string, any>;
 type Tab =
@@ -640,7 +641,6 @@ function SiteForm({
             ["availability", "Availability", false],
             ["email", "Email", false],
             ["linkedinUrl", "LinkedIn URL", false],
-            ["resumePdfUrl", "Resume PDF URL", false],
           ]
         : [
             ["title", "SEO title", false],
@@ -669,6 +669,12 @@ function SiteForm({
             )}
           </label>
         ))}
+        {kind === "profile" && (
+          <ResumeManager mediaId={readText(value, "resumeMediaId")} legacyUrl={readText(value, "resumePdfUrl")} onChanged={(id) => {
+            setValue(current => ({...current, resumeMediaId: id, resumePdfUrl: null}));
+            setSaved(previous => JSON.stringify({...JSON.parse(previous), resumeMediaId: id, resumePdfUrl: null}));
+          }} />
+        )}
         {kind === "profile" && (
           <label className="md:col-span-2">
             Profile photo
