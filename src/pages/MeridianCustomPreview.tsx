@@ -208,11 +208,11 @@ export function MeridianCustomPreview() {
           </SceneFrame>
         </div>
       </div>
-      <Link className="meridian-next-study" to="/work/pharmacyos" aria-label="Continue to the next case study: PharmacyOS">
+      <Link className="meridian-next-study" to="/work/lumayn" aria-label="Continue to the next case study: LUMAYN">
         <div className="meridian-next-study-inner">
           <span className="meridian-next-study-label">NEXT CASE STUDY — 03</span>
-          <div className="meridian-next-study-title"><span>PharmacyOS</span><b aria-hidden="true">→</b></div>
-          <p>The everyday work of a pharmacy, made calm.</p>
+          <div className="meridian-next-study-title"><span>LUMAYN</span><b aria-hidden="true">→</b></div>
+          <p>A calmer path to dental care.</p>
         </div>
       </Link>
       <div className="meridian-contact-cta">

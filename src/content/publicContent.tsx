@@ -77,7 +77,12 @@ export function PublicContentProvider({ children }: { children: ReactNode }) {
     };
   }, [useRemote]);
 
-  const value = useMemo(() => content, [content]);
+  const value = useMemo<ContentRepository>(() => ({
+    ...content,
+    getProjects: () => content.getProjects().filter((project) => project.slug !== "pharmacyos"),
+    getFeaturedProjects: () => content.getFeaturedProjects().filter((project) => project.slug !== "pharmacyos"),
+    getProjectBySlug: (slug) => slug === "pharmacyos" ? undefined : content.getProjectBySlug(slug),
+  }), [content]);
   return (
     <PublicLoadingContext.Provider value={loading}>
       <PublicContentContext.Provider value={value}>{children}</PublicContentContext.Provider>

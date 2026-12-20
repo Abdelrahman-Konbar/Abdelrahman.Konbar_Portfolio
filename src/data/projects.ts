@@ -196,8 +196,9 @@ export const sampleDecision: Decision = {
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
 export const nextProject = (slug: string) => {
-  const i = projects.findIndex((p) => p.slug === slug);
-  return projects[(i + 1) % projects.length];
+  const visible = projects.filter((p) => p.slug !== "pharmacyos");
+  const i = visible.findIndex((p) => p.slug === slug);
+  return visible[(i + 1) % visible.length];
 };
 
 /** Stable ordered block access for a future CMS renderer. */
